@@ -1,0 +1,27 @@
+/* 把 iframe 虛擬成 1280x720 的視窗，再用整頁 transform 縮放填滿格子 */
+html.ifr { width:1280px !important; height:720px !important; overflow:hidden !important; background:#000 !important; }
+html.ifr body { width:1280px !important; height:720px !important; margin:0 !important; overflow:hidden !important; }
+html.ifr .video-player__container,
+html.ifr [data-a-target="video-player"] {
+  position: fixed !important; top:0 !important; left:0 !important;
+  width:1280px !important; height:720px !important;
+  background:#000 !important; z-index:2147483000 !important;
+}
+html.ifr video { width:100% !important; height:100% !important; object-fit:contain !important; }
+/* 隱藏 Twitch UI */
+html.ifr .top-bar, html.ifr nav, html.ifr .side-nav, html.ifr [data-a-target="side-nav-bar"],
+html.ifr .chat-shell, html.ifr [class*="chat-room"], html.ifr [class*="chat-container"],
+html.ifr [data-test-selector="chat-room-component-layout"], html.ifr [data-a-target="chat-input"],
+html.ifr .channel-leaderboard, html.ifr [data-test-selector="channel-leaderboard-container"],
+html.ifr .prime-offers, html.ifr [data-test-selector="channel-root__info"],
+html.ifr .channel-info-content, html.ifr [data-a-target="ax-overlay"],
+html.ifr .video-player__overlay, html.ifr [data-test-selector="video-player__overlay"],
+html.ifr [data-a-target="player-controls"], html.ifr [data-test-selector="player-controls"],
+html.ifr .video-player__controls, html.ifr footer, html.ifr header,
+html.ifr [role="dialog"], html.ifr [class*="modal"], html.ifr [class*="Modal"],
+html.ifr [class*="reward"], html.ifr [class*="Reward"], html.ifr [data-test-selector*="reward"] {
+  display: none !important;
+}
+/* 隱藏滾動條 */
+html.ifr * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+html.ifr ::-webkit-scrollbar { width:0 !important; height:0 !important; display:none !important; }

@@ -1,0 +1,770 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Twitch 多台（無 embed）</title><style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#000;height:100%;overflow:hidden;font-family:system-ui,"Segoe UI",sans-serif;color:#ddd}
+#g{display:grid;gap:2px;height:100vh;background:#000;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+#g::-webkit-scrollbar{width:10px}
+#g::-webkit-scrollbar-track{background:#0e0e10}
+#g::-webkit-scrollbar-thumb{background:#3a3a42;border-radius:5px}
+#g::-webkit-scrollbar-thumb:hover{background:#4e4e58}
+.cell{position:relative;overflow:hidden;background:#000}
+.cell iframe{border:0;width:100%;height:100%;background:#000;display:block}
+.cell .wsh{position:absolute;inset:0;z-index:3;display:none;background:transparent}
+.cell.solo-hidden{position:absolute;left:-20000px;top:0;width:480px;height:270px}
+.hud{position:absolute;left:0;right:0;bottom:0;height:28px;display:flex;align-items:center;gap:6px;padding:0 6px;background:linear-gradient(transparent,rgba(0,0,0,.82) 55%);font-size:11px;opacity:.92;z-index:4}
+.hud .hd{cursor:grab;color:#8a8a92;letter-spacing:-1px;user-select:none;padding:0 2px}
+.hud .hd:active{cursor:grabbing}
+.hud .nm{flex:0 1 auto;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e6e6e9}
+.hud .nm.live{color:#fff;border-left:2px solid #ff4d4d;padding-left:5px}
+.hud input[type=range]{flex:1 1 60px;min-width:48px;height:3px;-webkit-appearance:none;background:#4a4a52;border-radius:2px;outline:0}
+.hud input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:#a970ff}
+.hud button{height:20px;padding:0 6px;font-size:11px;border:1px solid #4a4a52;background:rgba(28,28,32,.9);color:#ddd;border-radius:4px;cursor:pointer;line-height:1}
+.hud button.on{background:#a970ff;border-color:#a970ff;color:#fff}
+.hud .x{padding:0 5px}
+.hud .vw{flex:none;font-size:11px;font-weight:600;color:#ff9aab;background:rgba(255,77,106,.16);border-radius:3px;padding:1px 4px;display:none;white-space:nowrap}
+.hud .vw.on{display:inline-block}
+.cell .hud{opacity:0;pointer-events:none;transition:opacity .18s ease}
+.cell:hover .hud{opacity:.92;pointer-events:auto}
+.cell.hud-up .hud{bottom:34px}
+#bar{height:34px;display:flex;align-items:center;gap:6px;padding:0 8px;background:#101014;border-top:1px solid #24242a;font-size:12px}
+#bar button,#bar select{height:24px;padding:0 8px;font-size:12px;border:1px solid #3a3a42;background:#1c1c22;color:#ddd;border-radius:5px;cursor:pointer}
+#bar button.on{background:#a970ff;border-color:#a970ff;color:#fff}
+#bar input[type=range]{width:110px;height:3px;-webkit-appearance:none;background:#4a4a52;border-radius:2px}
+#bar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:#a970ff}
+#bar .lbl{color:#8a8a92}
+#hint{margin-left:auto;color:#6d6d75;font-size:11px}
+#chatpane{position:fixed;top:0;right:0;bottom:34px;width:330px;display:none;flex-direction:column;background:#18181b;border-left:1px solid #2a2a32;z-index:30}
+body.chat-on #g{padding-right:330px;transition:padding-right .15s}
+#chatpane.on{display:flex}
+#chathdr{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:12px;background:#1c1c22;border-bottom:1px solid #2a2a32}
+#chathdr button{height:20px;padding:0 6px;font-size:11px;border:1px solid #3a3a42;background:#25252c;color:#ddd;border-radius:4px;cursor:pointer}
+#chatbox{flex:1;position:relative;overflow:hidden}
+.chatframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none}
+.chatframe.on{display:block}
+#adddlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:60}
+#adddlg.on{display:flex}
+#addbox{width:340px;max-height:60vh;display:flex;flex-direction:column;background:#1c1c22;border:1px solid #34343c;border-radius:10px;overflow:hidden}
+#addbox h3{margin:0;padding:10px 12px;font-size:13px;font-weight:600;border-bottom:1px solid #2a2a32}
+#addlist{overflow:auto;padding:6px}
+.additem{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;font-size:12px}
+.additem:hover{background:#26262e}
+.additem .cn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.additem button{height:22px;padding:0 8px;font-size:11px;border:1px solid #3a3a42;background:#25252c;color:#ddd;border-radius:4px;cursor:pointer}
+.additem.on .cn{color:#5a5a62}
+.additem .dot{width:7px;height:7px;border-radius:50%;background:#3a3a44;flex:none}
+.additem.live .dot{background:#ff4d6a;box-shadow:0 0 6px #ff4d6a}
+.additem .st{font-size:11px;color:#7a7a84;flex:none;min-width:38px;text-align:right}
+.additem.live .st{color:#ff7d92;font-weight:600}
+.additem.live .cn{color:#ffc2cc}
+.addrow{display:flex;gap:6px;padding:8px}
+.addrow input{flex:1;height:26px;padding:0 8px;background:#121216;border:1px solid #34343c;color:#ddd;border-radius:5px;font-size:12px}
+.addrow button{height:26px;padding:0 10px;font-size:12px;border:1px solid #a970ff;background:#a970ff;color:#fff;border-radius:5px;cursor:pointer}
+body.dragging .cell iframe{pointer-events:none}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:40;transition:transform .18s ease,opacity .18s ease}
+body.bar-off #bar{transform:translateY(100%);opacity:0;pointer-events:none}
+#g{overflow-anchor:none}
+/* 工具列改成浮在畫面下緣、不再改變 #g 的高度：畫面不會因為工具列升降而重排／跳動。
+   工具列出現時把每格的底欄往上抬 34px，免得按鈕被蓋住。 */
+body.bar-off #chatpane{bottom:0}
+#barhot{position:fixed;left:0;right:0;bottom:0;height:6px;z-index:41;display:none}
+body.bar-off #barhot{display:block;height:6px}
+/* 右下角 ▲▼ 翻頁鈕：只在直式可捲動時出現，滑鼠靠近右下角才浮出，閒置自動隱藏 */
+#snapnav{position:fixed;right:12px;bottom:70px;z-index:42;display:none;flex-direction:column;gap:6px;opacity:0;pointer-events:none;transition:opacity .16s ease,right .18s ease}
+body.chat-on #snapnav{right:342px}
+body.chat-on #cltoast{right:346px !important}
+body.snap-avail #snapnav{display:flex}
+body.snap-avail.snap-on #snapnav{opacity:.94;pointer-events:auto}
+#snapnav button{width:38px;height:38px;padding:0;font-size:14px;line-height:1;color:#e8e8ee;background:rgba(22,22,26,.9);border:1px solid #3c3c46;border-radius:9px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+#snapnav button:hover{background:#a970ff;border-color:#a970ff;color:#fff}
+#solonav{display:none;align-items:center;gap:4px}
+body.solo-on #solonav{display:flex}
+#solosel{max-width:160px}
+#ptspane{position:fixed;right:10px;top:10px;width:248px;max-height:calc(100vh - 60px);display:none;flex-direction:column;background:rgba(18,18,22,.95);border:1px solid #33333c;border-radius:8px;box-shadow:0 8px 26px rgba(0,0,0,.55);z-index:45;font-size:12px;color:#dcdce4;overflow:hidden}
+body.pts-on #ptspane{display:flex}
+#ptspane .ph{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #2c2c34;font-weight:600}
+#ptspane .ph button{background:transparent;border:0;color:#9a9aa6;cursor:pointer;font-size:13px;padding:0 4px}
+#ptspane .pl{overflow:auto;padding:2px 0}
+#ptspane .pr{display:flex;justify-content:space-between;gap:8px;padding:5px 10px}
+#ptspane .pr:hover{background:rgba(255,255,255,.05)}
+#ptspane .pc{color:#b9b9c4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ptspane .pv{color:#ffd479;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#ptspane .pf{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid #2c2c34;color:#8a8a96}
+#ptspane .pf b{color:#ffd479;font-variant-numeric:tabular-nums}
+#ptsbtn.on{background:#ffd479;color:#1b1b20}
+#ptspane #ptsclaim{background:#2c2c34;border:1px solid #3d3d47;color:#e6e6ee;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px}
+#ptspane #ptsclaim:hover{background:#3a3a45}
+#ptspane #ptsclaim:disabled{opacity:.5;cursor:default}
+#ptspane #ptsclaimmsg{color:#9a9aa6;font-size:11px}
+</style><script src="/i18n.js" defer></script></head><body><div id="g"></div>
+<div id="bar">
+<span class="lbl">總音量</span><input type="range" id="volAll" min="0" max="100" value="40">
+<button id="muteAll">全部靜音</button>
+<button id="addbtn">＋ 新增</button>
+<select id="colsel"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+<button id="fitbtn">填滿</button>
+<button id="lowqbtn" title="強制 160p 省 RAM（掛台推薦）">省RAM</button>
+<button id="solobtn">單台</button><span id="solonav"><button id="soloprev" title="上一台（Alt+↑ / Alt+←）">◀</button><select id="solosel" title="切換單台頻道"></select><button id="solonext" title="下一台（Alt+↓ / Alt+→）">▶</button></span>
+<button id="orientbtn">直式</button>
+<button id="chatbtn">聊天室</button>
+<button id="ptsbtn" title="所有已加入頻道的點數">點數</button>
+<button id="adbtn" title="廣告自動重載">跳廣告</button>
+<span id="hint">↑↓ 整台翻頁 · Alt+1~9 聊天室 · Alt+P 點數 · Alt+↑↓ 切台 · Alt+M 全靜音 · 抓 ⋮⋮ 拖曳換位</span>
+</div>
+<div id="barhot"></div>
+<div id="snapnav"><button id="snapup" title="上一台（↑）">▲</button><button id="snapdown" title="下一台（↓）">▼</button></div>
+<div id="chatpane"><div id="chathdr"><span id="chattitle">聊天室</span><div><button id="chatreload" title="重載聊天室">↻</button> <button id="chatclose">✕</button></div></div><div id="chatbox"></div></div>
+<div id="ptspane"><div class="ph"><span>頻道點數</span><button id="ptsclose">✕</button></div><div class="pl" id="ptslist"></div><div class="pf"><span id="ptsmeta">—</span><span>合計 <b id="ptstotal">—</b></span></div>
+<div class="pf"><button id="ptsclaim" title="連沒開著的台一起領紅利（背景分頁，約 10 秒/台）">全部領取</button><span id="ptsclaimmsg"></span></div></div>
+<div id="adddlg"><div id="addbox"><h3>新增頻道</h3><div id="addlist"></div>
+<div class="addrow"><input id="addinput" placeholder="輸入頻道 ID"><button id="addgo">加入</button></div></div></div>
+<script>
+var qp=new URLSearchParams(location.search);
+var chs=(qp.get("ch")||"turuyajp").split(",").filter(Boolean);
+var cols=Math.max(1,Math.min(4,Number(qp.get("cols"))||2));
+var fit=qp.get("fit")==="1", orient=qp.get("orient")==="v"?"v":"h", soloCh=null, items=[], seq=0, activeCh=null, lastG=null;
+var chatFrames=new Map(), CHAT_MAX=2;
+var lowq=true; try{ lowq=localStorage.getItem("tw-lowq")!=="0"; }catch(e){}
+function $(id){return document.getElementById(id)}
+function post(it,msg){
+  if(isYt(it.ch)){
+    if(msg.type==="mute") ytCmd(it,msg.value?"mute":"unMute");
+    else if(msg.type==="volume") ytCmd(it,"setVolume",[Math.max(0,Math.min(100,Math.round((Number(msg.value)||0)*100)))]);
+    else if(msg.type==="lowq" && msg.value) ytCmd(it,"setPlaybackQuality",["tiny"]);
+    return;
+  }
+  try{ it.frame.contentWindow.postMessage(Object.assign({__twctl:true},msg),"*"); }catch(e){}
+}
+function twUrl(ch){ return "https://www.twitch.tv/"+ch+"?twslot="+encodeURIComponent(ch)+"&lowq="+(lowq?"1":"0"); }
+function isYt(ch){ return String(ch).indexOf("yt:")===0; }
+function dispName(ch){ return isYt(ch) ? String(ch).slice(3) : ch; }
+function ytEmbed(vid){ return "https://www.youtube.com/embed/"+vid+"?autoplay=1&mute=1&enablejsapi=1&controls=0&rel=0&playsinline=1&origin="+encodeURIComponent(location.origin); }
+function ytCmd(it,func,args){ try{ it.frame.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:args||[]}),"*"); }catch(e){} }
+function mkCell(ch){
+  var i=seq++;
+  var cell=document.createElement("div"); cell.className="cell"; cell.dataset.ch=ch;
+  var f=document.createElement("iframe"); f.allow="autoplay; fullscreen"; f.setAttribute("allowfullscreen",""); f.setAttribute("scrolling","no"); f.style.overflow="hidden";
+  if(isYt(ch)){ f.setAttribute("data-src","about:blank"); f.setAttribute("name","ytslot:"+ch); }
+  else { f.setAttribute("data-src",twUrl(ch)); f.setAttribute("name","twslot:"+ch); }
+  cell.appendChild(f);
+  var sh=document.createElement("div"); sh.className="wsh"; cell.appendChild(sh);
+  var hud=document.createElement("div"); hud.className="hud";
+  var hd=document.createElement("span"); hd.className="hd"; hd.textContent="⋮⋮"; hd.draggable=true; hd.title="拖曳換位置";
+  var nm=document.createElement("span"); nm.className="nm"; nm.textContent=dispName(ch);
+  var vw=document.createElement("span"); vw.className="vw"; vw.textContent="";
+  var sl=document.createElement("input"); sl.type="range"; sl.min=0; sl.max=100; sl.value=40;
+  var mb=document.createElement("button"); mb.textContent="🔇"; mb.className="on"; mb.title="靜音";
+  var cb=document.createElement("button"); cb.textContent="聊天";
+  var xb=document.createElement("button"); xb.textContent="✕"; xb.className="x";
+  hud.appendChild(hd); hud.appendChild(nm); hud.appendChild(vw); hud.appendChild(sl); hud.appendChild(mb); hud.appendChild(cb); hud.appendChild(xb);
+  cell.appendChild(hud); $("g").appendChild(cell);
+  var it={ch:ch,vol:0.4,muted:true,cell:cell,frame:f,slider:sl,muteBtn:mb,nm:nm,vw:vw,hud:hud,sh:sh,startedAt:0,vid:null,pstate:null,gotInfo:false,lastInfo:0,lastReloadAt:0,endedAt:0,twT:-1,twMoveAt:0,twAd:false,twAdAt:0,adReloads:[],lastAdReloadAt:0};
+  if(isYt(ch)){ nm.style.cursor="pointer"; nm.onclick=function(e){ e.stopPropagation(); ytReload(it,"manual"); clToast("重載 YouTube"+(it.ch?(" · "+dispName(it.ch)):"")); }; }
+  items.push(it);
+  sl.addEventListener("input",function(){ it.vol=Number(sl.value)/100; it.muted=false; it.muteBtn.classList.remove("on"); post(it,{type:"mute",value:false}); post(it,{type:"volume",value:it.vol}); });
+  mb.addEventListener("click",function(){ it.muted=!it.muted; it.muteBtn.classList.toggle("on",it.muted); it.muteBtn.textContent=it.muted?"🔇":"🔊"; post(it,{type:"mute",value:it.muted}); });
+  cb.addEventListener("click",function(){ openChat(ch); });
+  xb.addEventListener("click",function(){ closeCell(it); });
+  hd.addEventListener("dragstart",function(e){ bodyDragging(true); e.dataTransfer.setData("text/plain",ch); });
+  hd.addEventListener("dragend",function(){ bodyDragging(false); });
+  cell.addEventListener("dragover",function(e){ e.preventDefault(); });
+  cell.addEventListener("drop",function(e){ e.preventDefault(); bodyDragging(false); var from=e.dataTransfer.getData("text/plain"); if(from&&from!==ch) moveCell(from,ch); });
+  f.addEventListener("load",function(){ setTimeout(function(){ post(it,{type:"mute",value:it.muted}); post(it,{type:"volume",value:it.vol}); post(it,{type:"fit",value:fit}); },2500); });
+  setTimeout(function(){ post(it,{type:"mute",value:it.muted}); post(it,{type:"volume",value:it.vol}); post(it,{type:"fit",value:fit}); },6000);
+  return it;
+}
+function bodyDragging(v){ document.body.classList.toggle("dragging",v); }
+function moveCell(from,to){
+  var a=items.findIndex(function(x){return x.ch===from}), b=items.findIndex(function(x){return x.ch===to});
+  if(a<0||b<0) return;
+  var arr=items.slice(); var t=arr.splice(a,1)[0]; arr.splice(b,0,t);
+  items=arr; items.forEach(function(x,i){ x.cell.style.order=i; });
+  persist();
+}
+function layoutGeom(){
+  var g=$("g"), n=items.length||1, gap=2;
+  var cs=getComputedStyle(g);
+  var vmode=!soloCh && orient==="v";
+  g.style.scrollbarGutter=vmode?"stable":"auto";
+  var W=Math.max(1,g.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0));
+  var H=Math.max(1,g.clientHeight-(parseFloat(cs.paddingTop)||0)-(parseFloat(cs.paddingBottom)||0));
+  var cc,rows,scroll=false,tw=0,th=0,cw=0,ch=0;
+  if(soloCh){ cc=1; rows=1; }
+  else if(vmode){ cc=1; rows=n; }
+  else { cc=Math.max(1,Math.min(cols,n)); rows=Math.ceil(n/cc); }
+  if(vmode){
+    cw=Math.min(W,Math.floor(H*16/9)); ch=Math.floor(cw*9/16);
+    tw=cw; th=ch;
+    scroll=(rows*ch+(rows-1)*gap)>H;
+  } else {
+    tw=Math.max(1,Math.floor((W-(cc-1)*gap)/cc));
+    th=Math.max(1,Math.floor((H-(rows-1)*gap)/rows));
+    if(fit){ cw=tw; ch=th; }
+    else { cw=Math.min(tw,Math.floor(th*16/9)); ch=Math.floor(cw*9/16); }
+  }
+  return {cc:cc,rows:rows,tw:tw,th:th,cw:cw,ch:ch,scroll:scroll};
+}
+function applyLayout(){
+  var g=$("g"), G=layoutGeom();
+  lastG=G;
+  document.body.classList.toggle("snap-avail", !!G.scroll);
+  g.style.gridTemplateColumns="repeat("+G.cc+","+G.tw+"px)";
+  g.style.gridTemplateRows="repeat("+G.rows+","+G.th+"px)";
+  g.style.gridAutoRows="";
+  g.style.overflowY=G.scroll?"auto":"hidden";
+  g.style.overflowX="hidden";
+  g.style.justifyContent="center";
+  g.style.alignContent=G.scroll?"start":"center";
+  items.forEach(function(x){
+    var on=!soloCh||x.ch===soloCh;
+    x.cell.classList.toggle("solo-hidden",!on);
+    x.cell.style.width=G.cw+"px";
+    x.cell.style.height=G.ch+"px";
+    x.cell.style.aspectRatio="";
+    x.cell.style.maxWidth="";
+    x.cell.style.maxHeight="";
+    x.cell.style.justifySelf="center";
+    x.cell.style.alignSelf=G.scroll?"start":"center";
+    if(x.sh) x.sh.style.display=(G.scroll?"block":"none");
+  });
+  $("colsel").value=String(cols);
+  persist();
+  syncSolo();
+  markHudUp();
+  markHudSoon();
+  setTimeout(function(){ items.forEach(function(x){ var ff=x.frame; if(ff && !ff.__loaded && ff.getAttribute("data-src")){ ff.__loaded=true; ff.src=ff.getAttribute("data-src"); } }); }, 150);
+  [200,900,2000].forEach(function(ms){ setTimeout(function(){ items.forEach(function(x){ post(x,{type:"sync"}); }); }, ms); });
+}
+// 只有「貼在視窗底部」的格子需要把 hud 抬高 34px（避開浮起來的工具列）；其他格子貼齊格子底，兩者都不會隨工具列進出而跳動
+function markHudUp(){
+  var vh=window.innerHeight;
+  // 只有工具列真的浮在畫面上時才需要抬高 hud；工具列收起時 hud 必須貼回格子最底部
+  var barOn=!document.body.classList.contains("bar-off");
+  items.forEach(function(x){
+    if(x.cell.classList.contains("solo-hidden")){ x.cell.classList.remove("hud-up"); return; }
+    var r=x.cell.getBoundingClientRect();
+    x.cell.classList.toggle("hud-up", barOn && r.bottom >= vh-38 && r.top < vh-20);
+  });
+}
+var hudRaf=null;
+function markHudSoon(){ if(hudRaf) return; hudRaf=requestAnimationFrame(function(){ hudRaf=null; markHudUp(); }); }
+// 直式可捲動時：↑↓（或 PageUp/PageDown、Home/End）一次對齊一整台，畫面永遠停在整格
+function snapTo(i){
+  if(!lastG||!lastG.scroll||!items.length) return;
+  var g=$("g"), step=lastG.ch+2;
+  var idx=Math.max(0,Math.min(items.length-1,i));
+  var top=Math.max(0,Math.min(g.scrollHeight-g.clientHeight, idx*step));
+  try{ g.scrollTo({top:top,behavior:"smooth"}); }catch(e){ g.scrollTop=top; }
+  clToast((idx+1)+" / "+items.length+" · "+items[idx].ch);
+}
+function snapStep(dir){
+  if(!lastG||!lastG.scroll||!items.length) return;
+  var g=$("g"), step=lastG.ch+2;
+  var cur=Math.round(g.scrollTop/step);
+  snapTo(cur+dir);
+}
+document.addEventListener("keydown",function(e){
+  if(e.altKey||e.ctrlKey||e.metaKey) return;
+  var t=e.target||{}, tag=(t.tagName||"").toUpperCase();
+  if(tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA") return;
+  if(!lastG||!lastG.scroll) return;
+  if(e.code==="ArrowDown"||e.code==="PageDown"){ snapStep(1); e.preventDefault(); return; }
+  if(e.code==="ArrowUp"||e.code==="PageUp"){ snapStep(-1); e.preventDefault(); return; }
+  if(e.code==="Home"){ snapTo(0); e.preventDefault(); return; }
+  if(e.code==="End"){ snapTo(items.length-1); e.preventDefault(); return; }
+});
+function persist(){
+  try{ history.replaceState(null,"","/onewin?ch="+items.map(function(x){return encodeURIComponent(x.ch)}).join(",")+"&cols="+cols+(fit?"&fit=1":"")+(orient==="v"?"&orient=v":"")); }catch(e){}
+}
+function closeCell(it){
+  var i=items.indexOf(it); if(i<0) return;
+  dropChat(it.ch);
+  it.cell.remove(); items.splice(i,1);
+  if(soloCh===it.ch) soloCh=null;
+  applyLayout();
+}
+function openChat(ch){
+  if(isYt(ch)){ var _yit=items.filter(function(x){return x.ch===ch})[0]; if(!_yit||!_yit.vid){ clToast("YouTube 直播還沒抓到，稍後再試"); return; } }
+  if(activeCh===ch && $("chatpane").classList.contains("on")){ $("chatpane").classList.remove("on"); document.body.classList.remove("chat-on"); applyLayout(); setTimeout(applyLayout,220); return; }
+  activeCh=ch;
+  $("chattitle").textContent="聊天室 "+dispName(ch);
+  $("chatpane").classList.add("on"); document.body.classList.add("chat-on");
+  applyLayout(); setTimeout(applyLayout,220);
+  var fr=chatFrames.get(ch);
+  if(!fr){
+    fr=document.createElement("iframe"); fr.className="chatframe";
+    if(isYt(ch)){ var _y=items.filter(function(x){return x.ch===ch})[0]; fr.src="https://www.youtube.com/live_chat?v="+(_y&&_y.vid||"")+"&embed_domain=127.0.0.1&dark_theme=1"; }
+    else fr.src="https://www.twitch.tv/embed/"+ch+"/chat?parent=127.0.0.1&darkpopout";
+    $("chatbox").appendChild(fr); chatFrames.set(ch,fr);
+    if(chatFrames.size>CHAT_MAX){ var first=chatFrames.keys().next().value; dropChat(first); }
+  }
+  chatFrames.forEach(function(f,c){ f.classList.toggle("on",c===ch); });
+}
+function dropChat(ch){ var f=chatFrames.get(ch); if(!f) return; f.remove(); chatFrames.delete(ch); if(activeCh===ch) activeCh=null; }
+$("chatclose").onclick=function(){ $("chatpane").classList.remove("on"); document.body.classList.remove("chat-on"); activeCh=null; applyLayout(); setTimeout(applyLayout,220); };
+$("chatreload").onclick=function(){ if(!activeCh) return; var f=chatFrames.get(activeCh); if(f){ try{ f.src=f.src; }catch(e){} } };
+$("orientbtn").onclick=function(){ orient=(orient==="v")?"h":"v"; $("orientbtn").textContent=(orient==="v")?"橫式":"直式"; applyLayout(); };
+$("chatbtn").onclick=function(){ if(activeCh) openChat(activeCh); else if(items[0]) openChat(items[0].ch); };
+var ptsT=null;
+function fmtPts(n){ return (typeof n==="number") ? n.toLocaleString("en-US") : "—"; }
+function loadPts(){
+  var chs=items.map(function(x){return x.ch;}).filter(function(c){return !isYt(c);});
+  if(!chs.length){ $("ptslist").innerHTML='<div class="pr"><span class="pc">沒有 Twitch 頻道</span></div>'; $("ptstotal").textContent="—"; return; }
+  fetch("/api/points?ch="+encodeURIComponent(chs.join(","))).then(function(r){return r.json();}).then(function(o){
+    if(o && o.error){
+      $("ptslist").innerHTML='<div class="pr"><span class="pc">'+(o.error==="need-login"?"需要先在這個瀏覽器登入 Twitch":"讀取失敗："+o.error)+'</span></div>';
+      $("ptstotal").textContent="—"; $("ptsmeta").textContent="—"; return;
+    }
+    var rows=items.map(function(x){ var v=o[x.ch]; return {ch:x.ch, bal:(typeof v==="number"?v:null)}; });
+    rows.sort(function(a,b){ return (b.bal||0)-(a.bal||0); });
+    var tot=0, html="";
+    rows.forEach(function(r){
+      if(typeof r.bal==="number") tot+=r.bal;
+      html+='<div class="pr" title="'+(r.bal===null?"讀不到點數":r.bal+" 點")+'"><span class="pc">'+r.ch+'</span><span class="pv">'+fmtPts(r.bal)+'</span></div>';
+    });
+    $("ptslist").innerHTML=html;
+    $("ptstotal").textContent=fmtPts(tot);
+    $("ptsmeta").textContent=new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})+" 更新";
+  }).catch(function(){ $("ptslist").innerHTML='<div class="pr"><span class="pc">讀取失敗</span></div>'; });
+}
+function ptsOpen(on){
+  document.body.classList[on?"add":"remove"]("pts-on");
+  $("ptsbtn").classList[on?"add":"remove"]("on");
+  clearInterval(ptsT); ptsT=null;
+  if(on){ loadPts(); ptsT=setInterval(loadPts,60000); }
+}
+$("ptsclaim").onclick=function(){
+  var b=$("ptsclaim"), m=$("ptsclaimmsg");
+  b.disabled=true; m.textContent="檢查中…";
+  fetch("/api/claim").then(function(r){return r.json();}).then(function(o){
+    b.disabled=false;
+    if(o && o.ok===false){ m.textContent="失敗："+(o.err||o.why||""); return; }
+    var got=(o.claimed||[]).filter(function(x){return x.ok;}).length;
+    m.textContent=(o.todo||[]).length?("領到 "+got+"/"+(o.todo||[]).length+" 台"):"沒有可領取的紅利";
+    loadPts();
+  }).catch(function(){ b.disabled=false; m.textContent="失敗"; });
+};
+$("ptsbtn").onclick=function(){ ptsOpen(!document.body.classList.contains("pts-on")); };
+$("ptsclose").onclick=function(){ ptsOpen(false); };
+$("muteAll").onclick=function(){
+  items.forEach(function(x){ x.muted=true; x.muteBtn.classList.add("on"); x.muteBtn.textContent="🔇"; post(x,{type:"mute",value:true}); });
+  $("muteAll").classList.add("on");
+};
+$("volAll").addEventListener("input",function(){
+  var v=Number($("volAll").value)/100;
+  items.forEach(function(x){ x.vol=v; x.muted=false; x.slider.value=Math.round(v*100); x.muteBtn.classList.remove("on"); post(x,{type:"mute",value:false}); post(x,{type:"volume",value:v}); });
+});
+$("colsel").onchange=function(){ cols=Number($("colsel").value)||2; applyLayout(); };
+$("fitbtn").onclick=function(){ fit=!fit; $("fitbtn").classList.toggle("on",fit); items.forEach(function(x){ post(x,{type:"fit",value:fit}); }); applyLayout(); };
+$("lowqbtn").onclick=function(){
+  lowq=!lowq;
+  try{ localStorage.setItem("tw-lowq", lowq?"1":"0"); }catch(e){}
+  $("lowqbtn").classList.toggle("on",lowq);
+  items.forEach(function(x){
+    post(x,{type:"lowq",value:lowq});
+    if(!isYt(x.ch) && !x.blanked && x.frame.__loaded){ x.frame.src=twUrl(x.ch); }
+  });
+  clToast(lowq?"省RAM模式：160p（重載套用）":"畫質模式：自動（重載套用）");
+};
+$("solobtn").onclick=function(){
+  if(soloCh){ soloCh=null; } else if(items.length){ soloCh=items[0].ch; }
+  applyLayout();
+};
+function syncSolo(){
+  var on=!!soloCh;
+  $("solobtn").classList.toggle("on",on);
+  document.body.classList.toggle("solo-on",on);
+  var sel=$("solosel");
+  var sig=items.map(function(x){return x.ch}).join("|");
+  if(sel.__sig!==sig){
+    sel.__sig=sig; sel.innerHTML="";
+    items.forEach(function(x){ var o=document.createElement("option"); o.value=x.ch; o.textContent=x.ch; sel.appendChild(o); });
+  }
+  if(soloCh && sel.value!==soloCh) sel.value=soloCh;
+}
+function soloStep(dir){
+  if(!items.length){ soloCh=null; applyLayout(); return; }
+  var i=items.findIndex(function(x){return x.ch===soloCh});
+  if(!soloCh){ i = dir>0 ? -1 : 0; }
+  else if(i<0){ i = dir>0 ? -1 : 0; }
+  soloCh=items[(i+dir+items.length)%items.length].ch;
+  applyLayout();
+}
+$("soloprev").onclick=function(){ soloStep(-1); };
+$("solonext").onclick=function(){ soloStep(1); };
+$("solosel").onchange=function(){ soloCh=$("solosel").value||null; applyLayout(); };
+(function(){
+  var hideT=null, over=false;
+  function keep(){ if(document.activeElement && $("bar").contains(document.activeElement)) return true; return over; }
+  function arm(ms){ clearTimeout(hideT); hideT=setTimeout(function(){ hide(); }, ms||2000); }
+  // 工具列是浮在畫面下緣的（不改 #g 高度），所以進出都只是換 class，不會重排也不會跳動。
+  function show(){
+    if(!document.body.classList.contains("bar-off")){ clearTimeout(hideT); if(!keep()) arm(); return; }
+    document.body.classList.remove("bar-off"); clearTimeout(hideT); markHudSoon();
+    if(!keep()) arm();
+  }
+  function hide(){
+    if(keep()) return;
+    if(document.body.classList.contains("bar-off")) return;
+    document.body.classList.add("bar-off"); clearTimeout(hideT); markHudSoon();
+  }
+  $("bar").addEventListener("mouseenter", function(){ over=true; show(); clearTimeout(hideT); });
+  $("bar").addEventListener("mouseleave", function(){ over=false; arm(900); });
+  $("barhot").addEventListener("mouseenter", show);
+  document.addEventListener("mousemove", function(e){
+    if(e.clientY > window.innerHeight - 64){ show(); return; }
+    if(over) return;
+    arm(2000);
+  });
+  document.addEventListener("keydown", function(){ if(!document.body.classList.contains("bar-off")) arm(2000); });
+  document.addEventListener("mouseleave", function(){ over=false; arm(600); });
+  arm(2500);
+  window.__barAutoHide={show:show, hide:hide, over:function(){return over}};
+})();
+// 右下角 ▲▼ 翻頁鈕的自動隱藏：滑鼠靠近右下角才浮出，離開後約 1.5 秒淡出
+(function(){
+  var nav=$("snapnav"), t=null;
+  function av(){ return document.body.classList.contains("snap-avail"); }
+  function on(){ if(!av()) return; document.body.classList.add("snap-on"); }
+  function off(){ document.body.classList.remove("snap-on"); }
+  function arm(ms){ clearTimeout(t); t=setTimeout(off, ms||1500); }
+  function show(){ on(); arm(1600); }
+  // 熱區跟著聊天室走：聊天室開著時，只在「影片區」的右下角出現，不會浮到聊天室上面
+  function zoneX(){ return document.body.classList.contains("chat-on") ? window.innerWidth-330 : window.innerWidth; }
+  document.addEventListener("mousemove", function(e){
+    if(!av()) return;
+    if(e.clientX > zoneX()-140 && e.clientX < zoneX() && e.clientY > window.innerHeight-320){ show(); return; }
+    arm(900);
+  });
+  nav.addEventListener("mouseenter", function(){ clearTimeout(t); on(); });
+  nav.addEventListener("mouseleave", function(){ arm(800); });
+  $("snapup").onclick=function(){ snapStep(-1); show(); };
+  $("snapdown").onclick=function(){ snapStep(1); show(); };
+  window.__snapNav={show:show, off:off};
+})();
+$("addbtn").onclick=function(){ openAdd(); };
+function fmtV(n){
+  n=Number(n)||0;
+  if(n>=10000) return (n/10000).toFixed(1)+"萬";
+  if(n>=1000) return (n/1000).toFixed(1)+"k";
+  return String(n);
+}
+function fmtDur(ms){
+  if(!(ms>0)) return "";
+  var s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor((s%3600)/60), ss=s%60;
+  var p2=function(n){ return n<10?("0"+n):String(n); };
+  if(h>0) return h+":"+p2(m)+":"+p2(ss);
+  return m+":"+p2(ss);
+}
+function paintVw(x){
+  if(!x||!x.vw) return;
+  if(!x.live){ x.vw.textContent=""; x.vw.classList.remove("on"); return; }
+  var d=x.startedAt?fmtDur(Date.now()-x.startedAt):"";
+  x.vw.textContent="● "+fmtV(x.viewers)+(d?(" · "+d):"");
+  x.vw.classList.add("on");
+  var ja=(window.twLang && window.twLang()==="ja");
+  x.vw.title=(x.viewers||0)+(ja?" 人視聴":" 位觀眾")+(d?(" ｜ "+(ja?"配信 ":"已開 ")+d):"")+(x.game?(" ｜ "+x.game):"");
+}
+function normCh(v){
+  var low=String(v||"").trim().toLowerCase();
+  if(!low) return "";
+  if(low.indexOf("yt:")===0) return "yt:"+low.slice(3).trim();
+  if(low.indexOf("youtube.com")>=0 || low.indexOf("youtu.be")>=0){
+    var m=low.match(/youtube\.com\/channel\/(uc[a-z0-9_-]{22})/); if(m) return "yt:"+m[1];
+    m=low.match(/youtube\.com\/@([^\/?#\s]+)/); if(m) return "yt:@"+m[1];
+    m=low.match(/youtube\.com\/(?:c|user)\/([^\/?#\s]+)/); if(m) return "yt:@"+m[1];
+    return low;
+  }
+  if(/^@[a-z0-9._-]+$/.test(low)) return "yt:"+low;
+  if(/^uc[a-z0-9_-]{22}$/.test(low)) return "yt:"+low;
+  return low;
+}
+function openAdd(){
+  $("adddlg").classList.add("on"); $("addlist").innerHTML="";
+  fetch("/api/channels").then(function(r){return r.json()}).then(function(list){
+    var rows={};
+    list.forEach(function(ch){
+      var row=document.createElement("div"); row.className="additem"; row.setAttribute("data-ch",ch);
+      var dot=document.createElement("i"); dot.className="dot";
+      var cn=document.createElement("span"); cn.className="cn"; cn.textContent=dispName(ch); cn.title=ch;
+      var st=document.createElement("span"); st.className="st"; st.textContent="…";
+      var b=document.createElement("button"); var has=items.some(function(x){return x.ch===ch});
+      if(has){ b.textContent="已開啟"; row.classList.add("on"); b.disabled=true; }
+      else { b.textContent="＋ 加入"; b.onclick=function(){ mkCell(ch); applyLayout(); $("adddlg").classList.remove("on"); }; }
+      row.appendChild(dot); row.appendChild(cn); row.appendChild(st); row.appendChild(b);
+      $("addlist").appendChild(row); rows[ch]=row;
+    });
+    if(!list.length) return;
+    function paint(ch,d){
+      var row=rows[ch]; if(!row) return;
+      var st=row.querySelector(".st");
+      if(d && d.live){
+        row.classList.add("live");
+        row.title=(d.title||"")+(d.game?(" ｜ "+d.game):"");
+        st.textContent=isYt(ch)?("● LIVE"):("● "+fmtV(d.viewers));
+        st.title=d.title||"";
+      } else {
+        st.textContent=(d && d.live===undefined)?"—":"離線";
+      }
+    }
+    function sortRows(){
+      var arr=Array.prototype.slice.call($("addlist").children);
+      arr.sort(function(a,b){
+        var la=a.classList.contains("live")?0:1, lb=b.classList.contains("live")?0:1;
+        return la-lb;
+      });
+      arr.forEach(function(x){ $("addlist").appendChild(x); });
+    }
+    var twList=list.filter(function(c){return !isYt(c)});
+    var ytList=list.filter(function(c){return isYt(c)});
+    var pending=0;
+    function done(){ pending--; if(pending<=0) sortRows(); }
+    if(twList.length){ pending++;
+      fetch("/api/streaminfo?ch="+encodeURIComponent(twList.join(","))).then(function(r){return r.json()}).then(function(info){
+        twList.forEach(function(ch){ paint(ch,info[ch]||{live:false}); });
+        done();
+      }).catch(function(){ twList.forEach(function(ch){ paint(ch,{live:false}); }); done(); });
+    }
+    if(ytList.length){ pending++;
+      fetch("/api/ylive?ch="+encodeURIComponent(ytList.join(","))).then(function(r){return r.json()}).then(function(info){
+        ytList.forEach(function(ch){ paint(ch,info[ch.toLowerCase()]||{live:false}); });
+        done();
+      }).catch(function(){ ytList.forEach(function(ch){ paint(ch,{live:false}); }); done(); });
+    }
+    if(!pending) Array.prototype.forEach.call($("addlist").querySelectorAll(".st"),function(s){ if(s.textContent==="…") s.textContent="—"; });
+  }).catch(function(){});
+}
+$("addgo").onclick=function(){
+  var v=normCh($("addinput").value); if(!v) return;
+  if(v.indexOf("youtube.com")>=0 || v.indexOf("youtu.be")>=0){ clToast("請貼 YouTube 頻道網址（@handle），不是單支影片"); return; }
+  if(!items.some(function(x){return x.ch===v})){ mkCell(v); applyLayout(); }
+  $("addinput").value=""; $("adddlg").classList.remove("on");
+};
+$("adddlg").onclick=function(e){ if(e.target===$("adddlg")) $("adddlg").classList.remove("on"); };
+// 聊天室自動領紅利的小提示（inject.js 用 postMessage __twclaim 通知）
+var _toastT=null;
+function clToast(txt){
+  var el=$("cltoast");
+  if(!el){
+    el=document.createElement("div"); el.id="cltoast";
+    el.style.cssText="position:fixed;right:14px;bottom:126px;z-index:45;background:rgba(24,24,27,.94);color:#e6e6ea;border:1px solid #3a3a44;border-radius:8px;padding:6px 10px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none";
+    document.body.appendChild(el);
+  }
+  el.textContent=txt; el.style.opacity="1";
+  if(_toastT) clearTimeout(_toastT);
+  _toastT=setTimeout(function(){ el.style.opacity="0"; },2400);
+}
+window.addEventListener("message",function(e){
+  var d=e.data;
+  if(!d||d.__twclaim!==true) return;
+  clReward(d.ch);
+});
+window.addEventListener("message",function(e){
+  var d=e.data;
+  if(!d||d.__twraid!==true) return;
+  clToast("RAID 後自動回到"+(d.slot?(" · "+d.slot):""));
+});
+window.addEventListener("message",function(e){
+  var d=e.data; if(typeof d==="string"){ try{ d=JSON.parse(d); }catch(err){ return; } }
+  if(!d||d.event!=="infoDelivery"||!d.info) return;
+  for(var i=0;i<items.length;i++){
+    try{ if(items[i].frame.contentWindow!==e.source) continue; }catch(err){ continue; }
+    var t=items[i]; if(!isYt(t.ch)) return;
+    t.gotInfo=true; t.lastInfo=Date.now();
+    if(typeof d.info.playerState==="number"){ t.pstate=d.info.playerState; t.endedAt=(d.info.playerState===0)?(t.endedAt||Date.now()):0; }
+    return;
+  }
+});
+window.addEventListener("message",function(e){
+  var d=e.data;
+  if(typeof d==="string") return;
+  if(!d||d.__twstate!==true) return;
+  var it=null;
+  for(var i=0;i<items.length;i++){ try{ if(items[i].frame.contentWindow===e.source) it=items[i]; }catch(err){} }
+  if(!it) return;
+  it.isLive=!!d.live; it.dur=d.dur;
+  it.twAd=!!d.ad;
+  if(typeof d.time==="number" && d.time!==it.twT){ it.twT=d.time; it.twMoveAt=Date.now(); }
+  if(d.live===false && typeof d.dur==="number" && d.dur>60){ it.vod=Date.now(); }
+  else if(d.live===true){ it.vod=0; }
+});
+// ── Twitch 廣告自動跳過（2026-12-03）──────────────────────────────────
+// 廣告卡出現（站內 DOM ad 旗標）持續 AD_WAIT 就重載這一台，賭重載後沒有廣告；
+// 沒收到 ad 旗標但畫面時間凍結 AD_FREEZE 也一樣處理（當成廣告卡或卡死）。
+// 同台 AD_COOL 內只重載一次，AD_WINDOW 內最多 AD_MAX 次，避免無限重載。
+var AD_SKIP=(localStorage.getItem("tw.adskip")!=="0");
+var AD_WAIT=7000, AD_FREEZE=25000, AD_COOL=45000, AD_WINDOW=1200000, AD_MAX=4;
+// 靜默提示：自動事件（領紅利／廣告重載）不彈視窗，只在角落淡入淡出
+var _qT=null, _rwN=0;
+function clQuiet(txt){
+  var el=$("clq");
+  if(!el){
+    el=document.createElement("div"); el.id="clq";
+    el.style.cssText="position:fixed;right:14px;bottom:126px;z-index:44;color:#9a9aa6;background:rgba(18,18,22,.55);border-radius:6px;padding:3px 8px;font-size:11px;opacity:0;transition:opacity .45s;pointer-events:none";
+    document.body.appendChild(el);
+  }
+  el.textContent=txt; el.style.opacity="1";
+  if(_qT) clearTimeout(_qT);
+  _qT=setTimeout(function(){ el.style.opacity="0"; },2200);
+}
+function clReward(ch){ _rwN++; clQuiet("紅利 +"+_rwN+(ch?(" · "+ch):"")); }
+function adBadge(x,txt){
+  if(!x||!x.cell) return;
+  if(!x._badge){
+    var b=document.createElement("div");
+    b.style.cssText="position:absolute;right:8px;bottom:40px;z-index:6;background:rgba(0,0,0,.55);color:#f0c07a;font-size:11px;padding:2px 6px;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none";
+    x.cell.appendChild(b); x._badge=b;
+  }
+  x._badge.textContent=txt; x._badge.style.opacity="1";
+  if(x._badgeT) clearTimeout(x._badgeT);
+  x._badgeT=setTimeout(function(){ x._badge.style.opacity="0"; },2600);
+}
+function adSkipNow(x, why){
+  if(!AD_SKIP||!x||x.blanked||!x.live||isYt(x.ch)) return false;
+  var now=Date.now();
+  if(x.lastAdReloadAt && now-x.lastAdReloadAt<AD_COOL) return false;
+  x.adReloads=(x.adReloads||[]).filter(function(t){return now-t<AD_WINDOW;});
+  if(x.adReloads.length>=AD_MAX) return false;
+  x.adReloads.push(now); x.lastAdReloadAt=now; x.twAdAt=0; x.twT=-1; x.twMoveAt=now;
+  try{ x.frame.src=twUrl(x.ch)+"&_r="+now; }catch(e){ return false; }
+  adBadge(x,"廣告·重載"+(why==="凍結"?"（卡住）":""));
+  return true;
+}
+setInterval(function(){
+  var now=Date.now();
+  items.forEach(function(x){
+    if(isYt(x.ch)||x.blanked||!x.live){ x.twAdAt=0; return; }
+    if(x.twAd){ if(!x.twAdAt) x.twAdAt=now; else if(now-x.twAdAt>=AD_WAIT) adSkipNow(x,"広告"); }
+    else x.twAdAt=0;
+    if(x.twT>0 && x.twMoveAt && now-x.twMoveAt>=AD_FREEZE){ x.twMoveAt=now; adSkipNow(x,"凍結"); }
+  });
+},3000);
+function syncAdBtn(){
+  var b=$("adbtn"); if(!b) return;
+  b.classList.toggle("on",AD_SKIP);
+  b.title=AD_SKIP?"廣告自動重載：開（出現 7 秒就重載這一台）· 點一下關閉":"廣告自動重載：關 · 點一下開啟";
+}
+(function(){
+  var b=$("adbtn"); if(!b) return;
+  b.onclick=function(){
+    AD_SKIP=!AD_SKIP;
+    try{ localStorage.setItem("tw.adskip",AD_SKIP?"1":"0"); }catch(e){}
+    syncAdBtn(); clToast(AD_SKIP?"廣告自動重載：開":"廣告自動重載：關");
+  };
+  syncAdBtn();
+})();
+document.addEventListener("keydown",function(e){
+  if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey) return;
+  if(e.code==="KeyM"){ $("muteAll").click(); e.preventDefault(); return; }
+  if(e.code==="KeyF"){ $("solobtn").click(); e.preventDefault(); return; }
+  if(e.code==="KeyP"){ ptsOpen(!document.body.classList.contains("pts-on")); e.preventDefault(); return; }
+  if(e.code==="ArrowUp"||e.code==="ArrowLeft"){ soloStep(-1); e.preventDefault(); return; }
+  if(e.code==="ArrowDown"||e.code==="ArrowRight"){ soloStep(1); e.preventDefault(); return; }
+  var m=/^Digit([1-9])$/.exec(e.code);
+  if(m){ var n=Number(m[1])-1; if(items[n]) openChat(items[n].ch); e.preventDefault(); }
+});
+chs.forEach(function(c){ mkCell(c); });
+applyLayout();
+if(fit) $("fitbtn").classList.add("on");
+if(lowq) $("lowqbtn").classList.add("on");
+if(orient==="v") $("orientbtn").textContent="橫式";
+$("muteAll").classList.add("on");
+setInterval(function(){ items.forEach(function(x){ post(x,{type:"mute",value:x.muted}); post(x,{type:"volume",value:x.vol}); post(x,{type:"fit",value:fit}); }); },20000);
+function cellOverlay(x){
+  if(!x.off){ var od=document.createElement("div"); od.style.cssText="position:absolute;inset:0;background:#0b0b0f;display:none;align-items:center;justify-content:center;color:#7d7d86;font-size:12px;letter-spacing:2px;z-index:3"; od.textContent="離線"; x.cell.appendChild(od); x.off=od; }
+  return x.off;
+}
+// YouTube 自我修復：embed 若停在「已結束」或整體卡死（收不到 infoDelivery），重載一次（5 分鐘內最多一次）
+function ytReload(it, why){
+  var now=Date.now();
+  if(!it || !isYt(it.ch)) return false;
+  if(it.lastReloadAt && now-it.lastReloadAt < 300000) return false;
+  it.lastReloadAt=now; it.vid=null; it.pstate=null; it.endedAt=0; it.lastInfo=now;
+  fetch("/api/ylive?ch="+encodeURIComponent(it.ch)).then(function(r){return r.json()}).then(function(j){
+    var inf=j[it.ch.toLowerCase()];
+    if(!inf||!inf.live||!inf.videoId) return;
+    it.vid=inf.videoId; it.frame.src=ytEmbed(inf.videoId);
+    setTimeout(function(){ post(it,{type:"mute",value:it.muted}); post(it,{type:"volume",value:it.vol}); },3000);
+  }).catch(function(){});
+  return true;
+}
+// YouTube 格子的狀態更新（被 refreshLive 與 30 秒獨立計時器呼叫）
+// YouTube embed 要先收到 listening 握手才會回報 infoDelivery（playerState），5 秒送一次
+setInterval(function(){
+  items.forEach(function(x){
+    if(!isYt(x.ch) || x.blanked || !x.vid) return;
+    try{ x.frame.contentWindow.postMessage(JSON.stringify({event:"listening",id:"onewin",channel:"widget"}),"*"); }catch(e){}
+  });
+},5000);
+function refreshYtCells(){
+  var yt=items.filter(function(x){return isYt(x.ch)}).map(function(x){return x.ch});
+  if(!yt.length) return;
+  fetch("/api/ylive?ch="+encodeURIComponent(yt.join(","))).then(function(r){return r.json()}).then(function(j){
+    var now=Date.now();
+    items.forEach(function(x){
+      if(!isYt(x.ch)) return;
+      var inf=j[x.ch.toLowerCase()]; if(!inf) return;
+      var off=cellOverlay(x);
+      x.live=!!inf.live;
+      if(inf.live){
+        x.nm.textContent=(inf.title||dispName(x.ch)); x.nm.classList.add("live"); off.style.display="none"; x.blanked=false;
+        x.nm.title=(inf.title||dispName(x.ch))+" · 點一下重載";
+        if(x.vw){ x.vw.textContent=""; x.vw.classList.remove("on"); }
+        if(inf.videoId && x.vid!==inf.videoId){
+          x.vid=inf.videoId; x.frame.src=ytEmbed(inf.videoId);
+          x.lastInfo=now; x.gotInfo=false; x.pstate=null;
+          setTimeout(function(){ post(x,{type:"mute",value:x.muted}); post(x,{type:"volume",value:x.vol}); },3000);
+        } else if(x.vid){
+          // 已結束（YouTube 回 playerState 0）或整格卡死（超過 3 分鐘沒有任何播放器回報）才自救
+          if(x.pstate===0 && x.endedAt && now-x.endedAt>4000) ytReload(x,"ended");
+          else if(x.gotInfo && x.lastInfo && now-x.lastInfo>180000) ytReload(x,"stall");
+        }
+      } else {
+        x.nm.textContent=dispName(x.ch); x.nm.classList.remove("live"); x.nm.title=""; off.style.display="flex"; x.vid=null; x.pstate=null; x.gotInfo=false;
+        if(!x.blanked){ x.blanked=true; x.frame.src="about:blank"; }
+      }
+    });
+  }).catch(function(){});
+}
+function refreshLive(){
+  if(!items.length) return;
+  var tw=items.filter(function(x){return !isYt(x.ch)}).map(function(x){return x.ch});
+  var yt=items.filter(function(x){return isYt(x.ch)}).map(function(x){return x.ch});
+  if(tw.length) fetch("/api/streaminfo?ch="+encodeURIComponent(tw.join(","))).then(function(r){return r.json()}).then(function(j){
+    items.forEach(function(x){
+      if(isYt(x.ch)) return;
+      var inf=j[x.ch]||j[x.ch.toLowerCase()];
+      if(!inf) return;
+      var was=x.live, off=cellOverlay(x);
+      x.live=!!inf.live;
+      if(inf.live){ x.nm.textContent=inf.title||x.ch; x.nm.classList.add("live"); off.style.display="none"; post(x,{type:"mute",value:x.muted});
+        x.viewers=inf.viewers||0; x.game=inf.game||""; x.startedAt=Date.parse(inf.startedAt)||0;
+        paintVw(x);
+        var now=Date.now();
+        if(x.blanked){ x.blanked=false; x.fixedAt=now; x.frame.src=twUrl(x.ch); }
+        else if(was===false || (x.vod && x.isLive===false && (!x.fixedAt || now-x.fixedAt>120000))){ x.fixedAt=now; x.frame.src=twUrl(x.ch); } }
+      else { x.nm.textContent=dispName(x.ch); x.nm.classList.remove("live"); off.style.display="flex"; post(x,{type:"mute",value:true});
+        x.viewers=0; x.game=""; x.startedAt=0; paintVw(x);
+        if(!x.blanked){ x.blanked=true; x.frame.src="about:blank"; } }
+    });
+  }).catch(function(){});
+  refreshYtCells();
+}
+setTimeout(refreshLive,4000); setInterval(refreshLive,60000);
+// 直播時長只需本地累加，不用重抓
+setInterval(function(){ items.forEach(function(x){ if(x.live && !isYt(x.ch)) paintVw(x); }); },1000);
+// YouTube 狀態另外每 30 秒查一次（第一次 4 秒那次就靠 refreshLive）
+setInterval(function(){ if(!document.hidden) refreshYtCells(); },30000);
+var layT = null;
+window.addEventListener("resize", function () {
+  clearTimeout(layT); layT = setTimeout(applyLayout, 120);
+});
+$("g").addEventListener("scroll", markHudSoon, { passive: true });
+var rzT = null;
+// 舊版：任何 resize 1.5 秒後把「所有」iframe 重新載入（f.src=f.src），最大化一次 8 台全斷線重連。
+// inject.js 本身就會在 resize / 收到 sync 時重新排版（fitPage + shake + 暖機期），這裡只要通知它們即可。
+window.addEventListener("resize", function () {
+  clearTimeout(rzT);
+  rzT = setTimeout(function () {
+    items.forEach(function (x) { if (!x.blanked) post(x, { type: "sync" }); });
+  }, 600);
+});
+</script></body></html>

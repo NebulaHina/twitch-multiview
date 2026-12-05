@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "tw-frames",
+  "version": "1.2",
+  "description": "allow twitch channel pages inside iframes and trim the chrome",
+  "permissions": [
+    "declarativeNetRequest"
+  ],
+  "host_permissions": [
+    "*://*.twitch.tv/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "tw",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://www.twitch.tv/*"
+      ],
+      "all_frames": true,
+      "js": [
+        "inject.js"
+      ],
+      "css": [
+        "clean.css"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

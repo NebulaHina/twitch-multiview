@@ -1,0 +1,20 @@
+const CH = process.argv[2] || 'kumanokanoko';
+const CID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
+const q = { operationName: 'PlaybackAccessToken', variables: { isLive: true, isVod: false, vodID: '', playerType: 'site', login: CH }, extensions: { persistedQuery: { version: 1, sha256Hash: '0828119ded1c13477966434e15800ff57ddacf13ba1911c129dc2200705b0712' } } };
+const r = await fetch('https://gql.twitch.tv/gql', { method: 'POST', headers: { 'Client-ID': CID, 'Content-Type': 'application/json' }, body: JSON.stringify(q) });
+const j = await r.json();
+const tok = j.data && j.data.streamPlaybackAccessToken;
+if (!tok) { console.log('no token', JSON.stringify(j).slice(0, 300)); process.exit(1); }
+const url = 'https://usher.ttvnw.net/api/channel/hls/' + CH + '.m3u8?allow_source=true&allow_audio_only=true&fast_bread=true&player_backend=mediaplayer&playlist_include_framerate=true&reassignments_supported=true&sig=' + encodeURIComponent(tok.signature) + '&token=' + encodeURIComponent(tok.value) + '&supported_codecs=av1,h264&cdm=wv&transcode_mode=c2_0';
+const p = await fetch(url);
+const body = await p.text();
+const lines = body.split('\n');
+const keep = lines.filter(l => /ad|AD|DATERANGE|adsystem|stitched/i.test(l));
+console.log('status', p.status, 'lines', lines.length);
+console.log('--- first 25 ---');
+console.log(lines.slice(0, 25).join('\n').slice(0, 1800));
+console.log('--- ad-ish lines ---');
+console.log(keep.slice(0, 20).join('\n').slice(0, 1200));
+console.log('--- variants ---');
+const vars = lines.filter(l => l.startsWith('#EXT-X-STREAM-INF'));
+console.log(vars.length + ' variants'); console.log(vars.slice(0,3).join('\n').slice(0,600));

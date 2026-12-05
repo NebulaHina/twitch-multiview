@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>掛台神器</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b0b0e;--card:#16161b;--card2:#1d1d24;--line:#2a2a33;--line2:#34343f;
+  --tx:#efeff1;--tx2:#adadb8;--tx3:#71717c;
+  --pu:#9147ff;--pu2:#a970ff;--pu-bg:rgba(145,71,255,.14);
+  --red:#eb0400;--green:#00d68f;--amber:#f0a32a;--yt:#ff3d3d;
+  --r:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI","Noto Sans TC","Noto Sans JP",system-ui,sans-serif;background:
+  radial-gradient(1200px 500px at 10% -10%,rgba(145,71,255,.13),transparent 60%),
+  radial-gradient(900px 400px at 110% 0%,rgba(255,61,61,.06),transparent 60%),var(--bg);
+  color:var(--tx);font-size:13px;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+/* ── header ── */
+header{display:flex;align-items:center;gap:14px;padding:16px 22px 6px}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#9147ff,#ff3d6e);display:grid;place-items:center;font-weight:800;font-size:18px;box-shadow:0 6px 18px rgba(145,71,255,.35)}
+header h1{font-size:18px;margin:0;letter-spacing:.3px}
+header .sub{color:var(--tx3);font-size:12px;margin-top:2px}
+header .grow{flex:1}
+.langbox{display:flex;align-items:center;gap:8px;color:var(--tx3);font-size:12px}
+/* ── layout ── */
+main{display:grid;grid-template-columns:minmax(380px,1.15fr) minmax(360px,1fr);gap:16px;padding:12px 22px 90px;align-items:start}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.card h2{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13px;font-weight:700;color:var(--tx2);text-transform:none;letter-spacing:.4px}
+.card h2 .ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:var(--pu-bg);color:var(--pu2);font-size:12px}
+.card h2 .meta{margin-left:auto;font-weight:400;color:var(--tx3);font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row+.row{margin-top:10px}
+.lbl{color:var(--tx3);font-size:12px;min-width:56px}
+/* ── controls ── */
+input[type=text],input:not([type]),select{height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--line2);background:#0f0f13;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{border-color:var(--pu2);box-shadow:0 0 0 3px rgba(169,112,255,.18)}
+.btn{height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:#22222a;cursor:pointer;font-weight:500;transition:background .15s,border-color .15s,transform .05s;white-space:nowrap}
+.btn:hover{background:#2b2b35;border-color:#44444f}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--pu);border-color:var(--pu);font-weight:700;color:#fff}
+.btn.pri:hover{background:#7c3aed;border-color:#7c3aed}
+.btn.big{height:40px;padding:0 22px;font-size:14px}
+.btn.sm{height:28px;padding:0 10px;font-size:12px}
+.btn.icon{width:28px;height:28px;padding:0;display:grid;place-items:center}
+.btn.danger:hover{background:rgba(235,4,0,.18);border-color:rgba(235,4,0,.5);color:#ff8a8a}
+.btn.done{border-color:#1f5f45;color:var(--green);background:rgba(0,214,143,.08);cursor:default}
+.btn:disabled{opacity:.7}
+/* segmented */
+.seg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.seg label{position:relative;display:block;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:#111116;cursor:pointer;transition:border-color .15s,background .15s}
+.seg label:hover{border-color:#4a4a57}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){border-color:var(--pu2);background:var(--pu-bg);box-shadow:inset 0 0 0 1px var(--pu2)}
+.seg .t{font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}
+.seg .d{color:var(--tx3);font-size:11.5px;margin-top:3px;line-height:1.45}
+.tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--pu);color:#fff}
+.pill{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.pill label{padding:0 12px;height:32px;display:flex;align-items:center;cursor:pointer;color:var(--tx2);background:#111116}
+.pill input{display:none}
+.pill label:has(input:checked){background:var(--pu);color:#fff;font-weight:600}
+/* switch */
+.sw{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;color:var(--tx)}
+.sw input{appearance:none;width:34px;height:20px;border-radius:999px;background:#3a3a45;position:relative;cursor:pointer;transition:background .15s;margin:0;flex:none}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--pu)}
+.sw input:checked::after{left:17px}
+.dir-only{transition:opacity .15s}
+.dir-only.off{opacity:.35;pointer-events:none}
+/* ── channel list ── */
+.addbar{display:flex;gap:8px}
+.addbar input{flex:1;min-width:0}
+.listtools{display:flex;gap:6px;align-items:center;margin:12px 0 6px;flex-wrap:wrap}
+.listtools .meta{margin-left:auto;color:var(--tx3);font-size:12px}
+#list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#121217;transition:border-color .15s,background .15s}
+.item:hover{border-color:#3d3d48;background:#16161c}
+.item.is-live{border-color:rgba(235,4,0,.35);background:linear-gradient(90deg,rgba(235,4,0,.08),#121217 40%)}
+.item.drag{opacity:.35}
+.item.over-top{box-shadow:0 -2px 0 var(--pu2)}
+.item.over-bot{box-shadow:0 2px 0 var(--pu2)}
+.hndl{cursor:grab;color:#4f4f5a;font-size:13px;letter-spacing:-2px;user-select:none;padding:0 2px}
+.hndl:active{cursor:grabbing}
+.item input[type=checkbox]{width:16px;height:16px;accent-color:var(--pu);margin:0;cursor:pointer;flex:none}
+.av{width:36px;height:36px;border-radius:50%;flex:none;background:#2a2a33 center/cover no-repeat;display:grid;place-items:center;font-weight:700;color:#fff;font-size:14px;position:relative}
+.item.is-live .av{box-shadow:0 0 0 2px var(--red)}
+.av.yt{background-color:#3a1414;color:#ff7070}
+.info{flex:1;min-width:0}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{color:var(--tx3);font-weight:400;margin-left:6px}
+.ytb{display:inline-block;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.3px;color:#fff;background:var(--yt);border-radius:3px;padding:0 4px;margin-right:6px;vertical-align:1px}
+.st{color:var(--tx3);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.item.is-live .st{color:#d0d0d8}
+.st .game{color:var(--pu2)}
+.live{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#24242c;color:#6d6d78;flex:none;font-variant-numeric:tabular-nums}
+.live.on{background:var(--red);color:#fff}
+.empty{padding:26px 10px;text-align:center;color:var(--tx3);border:1px dashed var(--line2);border-radius:10px}
+/* ── account ── */
+.acct{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#121217}
+.acct+.acct{margin-top:8px}
+.acct .dot{width:9px;height:9px;border-radius:50%;background:#55555f;flex:none}
+.acct.ok .dot{background:var(--green);box-shadow:0 0 8px rgba(0,214,143,.6)}
+.acct.warn .dot{background:var(--amber)}
+.acct .who{flex:1 1 220px;min-width:0;color:var(--tx2);line-height:1.45}
+#me b,#gme b{color:var(--green)}
+#me .dim,#gme .dim{color:var(--tx3)}
+#gme .bad{color:var(--amber)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.sep{height:1px;background:var(--line);margin:12px 0}
+#livestat{color:var(--tx3);font-size:12px}
+details.hint{color:var(--tx2);font-size:12px;line-height:1.75}
+details.hint summary{cursor:pointer;color:var(--tx2);font-weight:600;list-style:none}
+details.hint summary::before{content:"▸ ";color:var(--pu2)}
+details.hint[open] summary::before{content:"▾ "}
+details.hint ul{margin:8px 0 0;padding-left:18px}
+/* ── status bar ── */
+#status{position:fixed;left:22px;right:22px;bottom:16px;padding:10px 14px;border-radius:10px;background:rgba(22,22,27,.92);backdrop-filter:blur(8px);border:1px solid var(--line2);color:var(--tx2);font-size:12.5px;white-space:pre-wrap;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:border-color .3s,box-shadow .3s;z-index:10}
+#status.flash{border-color:var(--pu2);box-shadow:0 0 0 3px rgba(169,112,255,.18),0 10px 30px rgba(0,0,0,.45)}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#33333d;border-radius:5px}::-webkit-scrollbar-track{background:transparent}
+</style><script src="/i18n.js" defer></script></head><body>
+<header>
+  <div class="logo">掛</div>
+  <div>
+    <h1>掛台神器</h1>
+    <div class="sub">Twitch 與 YouTube 一起掛（直連第一方 cookie）・自動領取頻道點數與掉寶</div>
+  </div>
+  <div class="grow"></div>
+  <div class="langbox"><span>語言 / 言語</span>
+    <select id="langsel" class="langsel"><option value="zh">中文</option><option value="ja">日本語</option></select>
+  </div>
+</header>
+
+<main>
+<!-- ═════════ 左：頻道 ═════════ -->
+<div class="col">
+  <section class="card">
+    <h2><span class="ic">≡</span><span>頻道</span><span class="meta" id="chmeta"></span></h2>
+    <div class="addbar">
+      <input id="ch" placeholder="Twitch 帳號（例如 shroud）或 YouTube 的 @handle／頻道網址">
+      <button class="btn pri" onclick="add()">新增</button>
+    </div>
+    <div class="listtools">
+      <button class="btn sm" onclick="pickAll(true)">全選</button>
+      <button class="btn sm" onclick="pickAll(false)">全不選</button>
+      <button class="btn sm" onclick="pickLive()">勾選開台中</button>
+      <span class="meta">拖曳 ⋮⋮ 排序</span>
+    </div>
+    <div id="list"></div>
+  </section>
+</div>
+
+<!-- ═════════ 右：開啟 / 帳號 / 通知 ═════════ -->
+<div class="col">
+  <section class="card">
+    <h2><span class="ic">▶</span><span>開啟方式</span></h2>
+    <div class="seg" id="modes">
+      <label><input type="radio" name="mode" value="onewin"><div class="t"><span>無 embed</span><span class="tag">推薦</span></div><div class="d">一個視窗放全部，有聊天室、點數、YouTube，最完整。</div></label>
+      <label><input type="radio" name="mode" value="multi"><div class="t"><span>單一視窗</span></div><div class="d">Twitch embed 播放器拼成一個視窗（不含 YouTube、沒有聊天室）。</div></label>
+      <label><input type="radio" name="mode" value="portrait"><div class="t"><span>直立</span></div><div class="d">同上，但排成直立長條，適合直立螢幕。</div></label>
+      <label><input type="radio" name="mode" value="direct"><div class="t"><span>多視窗直連</span></div><div class="d">每台一個獨立視窗，自動排滿螢幕（不含 YouTube）。</div></label>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <span class="lbl">範圍</span>
+      <div class="pill"><label><input type="radio" name="scope" value="sel" checked>勾選的</label><label><input type="radio" name="scope" value="all">全部</label></div>
+      <span class="lbl" style="min-width:auto;margin-left:8px">欄數</span>
+      <select id="cols"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+    </div>
+    <div class="row dir-only" id="dirOpts">
+      <span class="lbl">視窗大小</span>
+      <select id="size">
+        <option value="400,240">小 400×240</option>
+        <option value="520,320" selected>中 520×320</option>
+        <option value="720,420">大 720×420</option>
+      </select>
+      <label class="sw" style="margin-left:6px"><input type="checkbox" id="muted" checked><span>靜音</span></label>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn pri big" onclick="openByMode()">開啟</button>
+      <button class="btn" onclick="restoreLast()">還原上次視窗</button>
+      <button class="btn danger" onclick="closeAll()">關閉全部</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="ic">◉</span><span>帳號</span></h2>
+    <div class="acct" id="twAcct"><span class="dot"></span><span class="who" id="me">Twitch：檢查中…</span>
+      <div class="acts">
+        <button class="btn sm" id="loginBtn" onclick="login()">登入 Twitch</button>
+        <button class="btn sm" id="logoutBtn" onclick="logout()" style="display:none">登出</button>
+        <button class="btn sm" onclick="onewinLogin()">登入（無 embed）</button>
+        <button class="btn sm icon" onclick="checkMe()" title="重新檢查帳號">↻</button>
+      </div>
+    </div>
+    <div class="acct" id="gAcct"><span class="dot"></span><span class="who" id="gme">Google：檢查中…</span>
+      <div class="acts">
+        <button class="btn sm" onclick="googleLogin()">登入 Google（YouTube）</button>
+        <button class="btn sm" onclick="ytOpen()">開 YouTube 頁（管登入）</button>
+        <button class="btn sm icon" onclick="checkGoogle()" title="重新檢查 Google">↻</button>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="row">
+      <span class="lbl">掉寶 / 點數</span>
+      <button class="btn sm" onclick="drops()">開掉寶頁</button>
+      <button class="btn sm" onclick="claim()">立即領取</button>
+      <button class="btn sm" onclick="playEmbed()">補播放</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="ic">🔔</span><span>通知與自動化</span></h2>
+    <div class="row">
+      <label class="sw"><input type="checkbox" id="autoreload" checked onchange="toggleAuto()"><span>主播開台自動刷新</span></label>
+      <button class="btn sm" onclick="liveCheck()">立即檢查開台</button>
+    </div>
+    <div class="row"><span id="livestat"></span></div>
+    <div class="row">
+      <label class="sw"><input type="checkbox" id="ntoast" checked onchange="saveNotifyCfg()"><span>開台桌面通知</span></label>
+      <button class="btn sm" onclick="testNotify()">測試通知</button>
+    </div>
+    <div class="row">
+      <input id="ndiscord" placeholder="Discord Webhook URL（選填，人在外面也收得到）" style="flex:1;min-width:220px">
+      <button class="btn" onclick="saveNotifyCfg()">儲存通知設定</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <details class="hint">
+      <summary>使用說明</summary>
+      <ul>
+        <li>第一次使用：「無 embed」模式按「登入（無 embed）」，embed / 直連模式按「登入 Twitch」。兩者是不同的瀏覽器 profile，各登入一次就會記住。</li>
+        <li>自動領取：開著的 Twitch 視窗每 30 秒掃一次；沒開的頻道每 5 分鐘在背景檢查紅利。</li>
+        <li>頻道列表可以抓 ⋮⋮ 拖曳排序，順序就是開啟後的排列順序。</li>
+      </ul>
+    </details>
+  </section>
+</div>
+</main>
+<div id="status">狀態：—</div>
+
+<script>
+let list = [];
+const $ = (id) => document.getElementById(id);
+const isYt = (c) => String(c).toLowerCase().indexOf('yt:') === 0;
+const dispName = (c) => String(c).replace(/^yt:/i, '');
+const twOnly = (arr) => arr.filter((c) => !isYt(c));
+function normCh(v) {
+  let s = String(v || '').trim();
+  if (!s) return '';
+  if (/^yt:/i.test(s)) return 'yt:' + s.slice(3);
+  let m = /youtube\.com\/channel\/(UC[\w-]{10,})/i.exec(s);
+  if (m) return 'yt:' + m[1];
+  m = /youtube\.com\/@([\w.-]+)/i.exec(s);
+  if (m) return 'yt:@' + m[1];
+  m = /youtube\.com\/(?:c|user)\/([\w.-]+)/i.exec(s);
+  if (m) return 'yt:@' + m[1];
+  if (/^@[\w.-]+$/.test(s)) return 'yt:' + s;
+  if (/^UC[\w-]{20,24}$/.test(s)) return 'yt:' + s;
+  if (s.indexOf('youtube.com') >= 0 || s.indexOf('youtu.be') >= 0) return '';
+  m = /twitch\.tv\/([A-Za-z0-9_]{2,25})/i.exec(s);
+  if (m) return m[1].toLowerCase();
+  return s.toLowerCase();
+}
+const load = async () => { list = await (await fetch('/api/channels')).json(); render(); refreshInfo(); };
+const save = async () => { await fetch('/api/channels', { method: 'POST', body: JSON.stringify(list) }); };
+const opts = () => {
+  const p = $('size').value.split(',').map(Number);
+  return { cols: Number($('cols').value), w: p[0], h: p[1], muted: $('muted').checked };
+};
+
+// ── 勾選狀態 ──
+let picked = null;
+try { const raw = localStorage.getItem('tw-picks'); if (raw !== null) picked = new Set(JSON.parse(raw)); } catch (e) { picked = null; }
+function savePicks() { try { localStorage.setItem('tw-picks', JSON.stringify([...picked])); } catch (e) {} }
+function isPicked(c) { return picked ? picked.has(c) : true; }
+function togglePick(el) {
+  if (!picked) picked = new Set(list);
+  if (el.checked) picked.add(el.dataset.ch); else picked.delete(el.dataset.ch);
+  savePicks();
+}
+function pickAll(on) { picked = new Set(on ? list : []); savePicks(); render(); }
+function pickLive() {
+  const lv = list.filter(isLiveCh);
+  if (!lv.length) return setStatus('沒有開台中的頻道');
+  picked = new Set(lv); savePicks(); render(); setStatus('已勾選開台中的頻道');
+}
+const checked = () => list.filter(isPicked);
+
+// ── 開台資訊 ──
+let liveSet = new Set(), ytSet = new Set();
+let info = {};   // login(lower) → {live,title,game,viewers,name,avatar}
+function isLiveCh(c) {
+  const k = String(c).toLowerCase();
+  return liveSet.has(k) || ytSet.has(k) || !!(info[k] && info[k].live);
+}
+function fmtV(n) { n = Number(n) || 0; if (n >= 10000) return (n / 10000).toFixed(1) + '萬'; if (n >= 1000) return (n / 1000).toFixed(1) + 'k'; return String(n); }
+const AV_COLORS = ['#9147ff', '#e9407a', '#1f9eff', '#00b386', '#f08c00', '#7048e8', '#d6336c', '#0ca678'];
+function avColor(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return AV_COLORS[h % AV_COLORS.length]; }
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function render() {
+  const box = $('list');
+  box.textContent = '';
+  if (!list.length) { box.appendChild(el('div', 'empty', '還沒有頻道，從上面加一個吧')); paintMeta(); return; }
+  list.forEach((c, i) => {
+    const k = c.toLowerCase(), inf = info[k] || {}, live = isLiveCh(c), yt = isYt(c);
+    const row = el('div', 'item' + (live ? ' is-live' : '')); row.dataset.i = i;
+    const h = el('span', 'hndl', '⋮⋮'); h.draggable = true; h.dataset.i = i; h.title = '拖曳可調整順序';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'pick'; cb.dataset.ch = c; cb.checked = isPicked(c);
+    cb.addEventListener('change', () => togglePick(cb));
+    const av = el('div', 'av' + (yt ? ' yt' : ''));
+    if (inf.avatar) av.style.backgroundImage = 'url("' + inf.avatar + '")';
+    else { av.textContent = (inf.name || dispName(c)).replace(/^@/, '').charAt(0).toUpperCase(); if (!yt) av.style.background = avColor(c); }
+    const meta = el('div', 'info');
+    const nm = el('div', 'nm'); nm.title = c;
+    if (yt) nm.appendChild(el('i', 'ytb', 'YT'));
+    nm.appendChild(document.createTextNode(inf.name || dispName(c)));
+    if (inf.name && inf.name.toLowerCase() !== dispName(c).toLowerCase()) nm.appendChild(el('small', null, dispName(c)));
+    const st = el('div', 'st');
+    if (live && (inf.title || inf.game)) {
+      if (inf.game) { st.appendChild(el('span', 'game', inf.game)); st.appendChild(document.createTextNode(' · ')); }
+      st.appendChild(document.createTextNode(inf.title || ''));
+      st.title = (inf.title || '') + (inf.game ? ' ｜ ' + inf.game : '');
+    } else st.textContent = live ? '開台中' : '離線';
+    meta.appendChild(nm); meta.appendChild(st);
+    const badge = el('span', 'live' + (live ? ' on' : ''), live ? (inf.viewers ? '● ' + fmtV(inf.viewers) : 'LIVE') : '離線');
+    badge.dataset.ch = c; badge.title = live ? '開台中' : '未開台';
+    const ob = el('button', 'btn sm', '開'); ob.addEventListener('click', () => openOne(c));
+    const xb = el('button', 'btn sm icon danger', '✕'); xb.title = '刪除'; xb.addEventListener('click', () => del(i));
+    [h, cb, av, meta, badge, ob, xb].forEach((x) => row.appendChild(x));
+    box.appendChild(row);
+  });
+  paintMeta();
+}
+function paintMeta() {
+  const n = list.filter(isLiveCh).length;
+  $('chmeta').textContent = list.length ? (list.length + ' 個頻道 · ' + n + ' 台開台中') : '';
+}
+const paintLive = render;
+function setLive(arr) { liveSet = new Set((arr || []).map((x) => String(x).toLowerCase())); paintLive(); }
+async function refreshInfo() {
+  const tw = twOnly(list), yts = list.filter(isYt);
+  const jobs = [];
+  if (tw.length) jobs.push(fetch('/api/streaminfo?ch=' + encodeURIComponent(tw.join(','))).then((r) => r.json()).then((j) => {
+    if (j && !j.error) for (const k in j) info[k] = j[k];
+  }).catch(() => {}));
+  if (yts.length) jobs.push(fetch('/api/ylive?ch=' + yts.map(encodeURIComponent).join(',')).then((r) => r.json()).then((y) => {
+    ytSet = new Set();
+    for (const k in (y || {})) {
+      const v = y[k] || {};
+      info[k.toLowerCase()] = { live: !!v.live, title: v.title || '', name: v.name || '', game: '', viewers: 0 };
+      if (v.live) ytSet.add(k.toLowerCase());
+    }
+  }).catch(() => {}));
+  await Promise.all(jobs);
+  render();
+}
+const refreshYt = refreshInfo;
+
+function add() {
+  const v = normCh($('ch').value);
+  if (!v) { setStatus('看不懂這個頻道——Twitch 貼帳號，YouTube 貼 @handle 或 youtube.com/@handle'); return; }
+  if (!list.includes(v)) { list.push(v); if (picked) { picked.add(v); savePicks(); } save(); render(); refreshInfo(); }
+  $('ch').value = '';
+}
+function del(i) { const ch = list[i]; if (picked) { picked.delete(ch); savePicks(); } list.splice(i, 1); save(); render(); }
+function afterOpen(msg) { setStatus(msg); setTimeout(checkMe, 2500); setTimeout(initLive, 2500); }
+
+// ── 開啟 ──
+const MODE_KEY = 'tw-mode';
+function curMode() { const r = document.querySelector('input[name=mode]:checked'); return r ? r.value : 'onewin'; }
+function curSel() { const r = document.querySelector('input[name=scope]:checked'); return !r || r.value === 'sel'; }
+function syncModeUi() { $('dirOpts').classList.toggle('off', curMode() !== 'direct'); try { localStorage.setItem(MODE_KEY, curMode()); } catch (e) {} }
+(function () {
+  let m = 'onewin'; try { m = localStorage.getItem(MODE_KEY) || 'onewin'; } catch (e) {}
+  const r = document.querySelector('input[name=mode][value="' + m + '"]') || document.querySelector('input[name=mode]');
+  r.checked = true;
+  document.querySelectorAll('input[name=mode]').forEach((x) => x.addEventListener('change', syncModeUi));
+  syncModeUi();
+})();
+function openByMode() {
+  const m = curMode(), sel = curSel();
+  if (m === 'onewin') return openOneWin(sel);
+  if (m === 'multi') return openMulti(false, sel);
+  if (m === 'portrait') return openMulti(true, sel);
+  return sel ? openSelected() : openAll();
+}
+async function openOne(ch) {
+  if (isYt(ch) || curMode() === 'onewin') { await fetch('/api/openone', { method: 'POST', body: JSON.stringify({ channels: [ch], cols: 1 }) }); afterOpen('已開 ' + dispName(ch) + (isYt(ch) ? '（YouTube 走無 embed 視窗）' : '')); return; }
+  await fetch('/api/open', { method: 'POST', body: JSON.stringify({ channels: [ch], cols: 1, w: opts().w, h: opts().h, muted: opts().muted }) }); afterOpen('已開 ' + ch);
+}
+async function openAll() {
+  const chs = twOnly(list);
+  if (!chs.length) return setStatus(list.length ? '清單裡只有 YouTube 頻道，請用「無 embed（全開）」' : '清單是空的');
+  await fetch('/api/open', { method: 'POST', body: JSON.stringify(Object.assign({ channels: chs }, opts())) });
+  afterOpen('已開 ' + chs.length + ' 台' + (chs.length < list.length ? '（YouTube 略過，請用無 embed）' : ''));
+}
+async function openSelected() {
+  const picks = twOnly(checked());
+  if (picks.length) { await fetch('/api/open', { method: 'POST', body: JSON.stringify(Object.assign({ channels: picks }, opts())) }); afterOpen('已開 ' + picks.length + ' 台'); }
+  else setStatus('勾選裡沒有 Twitch 頻道（YouTube 請用無 embed）');
+}
+async function openMulti(portrait, sel) {
+  const chs = twOnly(sel ? checked() : list);
+  if (!chs.length) return setStatus(sel ? '沒有勾選任何頻道' : '清單是空的');
+  await fetch('/api/openmulti', { method: 'POST', body: JSON.stringify({ channels: chs, cols: Number($('cols').value), portrait: portrait === true }) });
+  afterOpen((portrait ? '直立' : '單一') + '視窗開 ' + chs.length + ' 台' + (sel ? '（勾選）' : '（全開）'));
+}
+async function openOneWin(sel) {
+  const chs = sel ? checked() : list;
+  if (!chs.length) return setStatus(sel ? '沒有勾選任何頻道' : '清單是空的');
+  const res = await fetch('/api/openone', { method: 'POST', body: JSON.stringify({ channels: chs, cols: Number($('cols').value) }) });
+  const j = await res.json().catch(() => ({}));
+  afterOpen((j.reused ? '已更新無 embed 視窗：' : '無 embed 模式已開 ') + chs.length + ' 台');
+}
+async function onewinLogin() { await fetch('/api/openonelogin', { method: 'POST' }); setStatus('已開無 embed 專用登入視窗，登入一次之後都會記住'); }
+async function restoreLast() {
+  try {
+    const j = await (await fetch('/api/restore', { method: 'POST' })).json();
+    if (j && (j.restored || j.skipped)) setStatus(j.skipped ? '已經有視窗開著，先「關閉全部」' : '已還原上次：' + j.restored + ' ' + (j.channels || '') + ' 台');
+    else setStatus('沒有上次的視窗記錄');
+  } catch (e) { setStatus('還原失敗'); }
+}
+async function closeAll() { await fetch('/api/close', { method: 'POST' }); setStatus('已關閉全部視窗'); }
+
+// ── 帳號 ──
+async function login() { await fetch('/api/login', { method: 'POST' }); setStatus('已開登入視窗，登入完成後把那個視窗關掉即可，之後自動更新帳號'); setTimeout(checkMe, 6000); setTimeout(checkMe, 12000); }
+const ERR_TXT = { 'browser-not-running': '瀏覽器沒開，先按「開啟全部」或「單視窗」', 'no-window': '沒有可讀取的視窗' };
+function hhmm(at) { try { return new Date(at).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+function setAcct(id, cls) { const a = $(id); a.classList.remove('ok', 'warn'); if (cls) a.classList.add(cls); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+async function checkMe() {
+  const e = $('me');
+  try {
+    const r = await (await fetch('/api/me')).json();
+    const lb = $('loginBtn'), ob = $('logoutBtn');
+    if (r.loggedIn) {
+      e.innerHTML = 'Twitch：' + (r.stale ? '上次檢查 ' : '') + '已登入 <b>' + esc(r.displayName) + '</b> <span class="dim">(@' + esc(r.login) + ')' + (r.stale ? ' · ' + hhmm(r.at) : '') + '</span>';
+      lb.textContent = '已登入'; lb.disabled = true; lb.classList.add('done'); ob.style.display = '';
+      setAcct('twAcct', r.stale ? 'warn' : 'ok');
+    } else {
+      e.innerHTML = 'Twitch：未登入' + (r.error ? ' <span class="dim">（' + esc(ERR_TXT[r.error] || r.error) + '）</span>' : '');
+      lb.textContent = '登入 Twitch'; lb.disabled = false; lb.classList.remove('done'); ob.style.display = 'none';
+      setAcct('twAcct', '');
+    }
+  } catch (x) { e.textContent = '帳號：讀取失敗'; setAcct('twAcct', ''); }
+}
+async function googleLogin() {
+  try {
+    const r = await (await fetch('/api/googlelogin', { method: 'POST' })).json();
+    setStatus(r.ok ? '已開 Google 登入視窗（跟播放器同一個瀏覽器 profile），登入完把那個視窗關掉即可' : '開登入視窗失敗');
+  } catch (e) { setStatus('開登入視窗失敗'); }
+  setTimeout(checkGoogle, 5000); setTimeout(checkGoogle, 12000);
+}
+async function ytOpen() { await fetch('/api/ytopen', { method: 'POST' }); setStatus('已開 YouTube 視窗（同一個瀏覽器 profile）——要換帳號或登出就在那裡操作'); }
+async function checkGoogle() {
+  const e = $('gme');
+  try {
+    const r = await (await fetch('/api/ytme')).json();
+    if (r.needBrowser) { e.innerHTML = 'Google：<span class="dim">還沒開播放視窗，按「登入 Google」或開一個播放視窗就會更新</span>'; setAcct('gAcct', ''); return; }
+    if (r.stale) { e.innerHTML = 'Google：上次檢查 ' + (r.loggedIn ? '已登入 <b>' + esc(r.name || '帳號') + '</b>' : '未登入') + ' <span class="dim">· ' + hhmm(r.at) + '</span>'; setAcct('gAcct', r.loggedIn ? 'warn' : ''); return; }
+    if (r.error && !r.loggedIn) { e.innerHTML = 'Google：<span class="bad">無法檢查（' + esc(r.error) + '）</span>'; setAcct('gAcct', 'warn'); return; }
+    if (!r.loggedIn) { e.innerHTML = 'Google：未登入 <span class="dim">（YouTube 直播與聊天室會是未登入狀態）</span>'; setAcct('gAcct', ''); return; }
+    e.innerHTML = 'Google：已登入 <b>' + esc(r.name || '帳號（名稱讀不到）') + '</b> <span class="dim">YouTube 直播會用這個帳號</span>';
+    setAcct('gAcct', 'ok');
+  } catch (x) { e.textContent = 'Google：檢查失敗'; }
+}
+async function logout() {
+  if (!confirm('確定要登出 Twitch？之後要重新登入一次。')) return;
+  const r = await (await fetch('/api/logout', { method: 'POST' })).json();
+  if (r.ok) { setStatus('已登出 Twitch（重新載入 ' + (r.reloaded || 0) + ' 個視窗）'); setTimeout(checkMe, 1500); }
+  else setStatus('登出失敗：' + (ERR_TXT[r.error] || r.error || 'unknown'));
+}
+
+// ── 掉寶 / 點數 ──
+async function drops() { await fetch('/api/drops', { method: 'POST' }); setStatus('已開掉寶頁，自動領取會掃描它'); }
+async function claim() {
+  const r = await (await fetch('/api/claim', { method: 'POST' })).json();
+  if (r.error) return setStatus('無法連線到瀏覽器：' + r.error);
+  const got = r.claimed && r.claimed.length ? r.claimed.map((x) => x.url.split('/').pop() + '  點數+' + x.points + '  掉寶+' + x.drops).join(' / ') : '這次沒掃到可領取的東西';
+  setStatus('掃描 ' + r.pages + ' 個視窗：' + got);
+}
+async function playEmbed() {
+  try {
+    const r = await (await fetch('/api/playembed', { method: 'POST' })).json();
+    if (r.error) return setStatus('無法連線到瀏覽器：' + (ERR_TXT[r.error] || r.error));
+    setStatus('補播放：' + r.embeds + ' 個播放器，按下 ' + r.clicked + '、已在播 ' + r.playing + '、沒反應 ' + r.none);
+  } catch (e) { setStatus('補播放失敗：' + e.message); }
+}
+
+// ── 開台 / 通知 ──
+async function toggleAuto() {
+  const on = $('autoreload').checked;
+  await fetch('/api/autoreload', { method: 'POST', body: JSON.stringify({ on: on }) });
+  setStatus(on ? '開台自動刷新：開' : '開台自動刷新：關');
+}
+async function liveCheck() {
+  const e = $('livestat');
+  e.textContent = '檢查中…';
+  try {
+    const r = await (await fetch('/api/livecheck', { method: 'POST' })).json();
+    if (r.error) { e.textContent = '檢查失敗：' + r.error; return; }
+    setLive(r.live);
+    e.textContent = '開台中：' + (r.live && r.live.length ? r.live.join('、') : '無') + (r.reloaded && r.reloaded.length ? '（已刷新：' + r.reloaded.join('、') + '）' : '');
+    refreshInfo();
+  } catch (x) { e.textContent = '檢查失敗'; }
+}
+async function initLive() {
+  try {
+    const r = await (await fetch('/api/live')).json();
+    setLive(r.live);
+    refreshInfo();
+    $('autoreload').checked = r.autoReload !== false;
+    if (r.at) $('livestat').textContent = '上次 ' + new Date(r.at).toLocaleTimeString() + '・開台中：' + (r.live && r.live.length ? r.live.join('、') : '無');
+  } catch (e) {}
+}
+async function loadNotifyCfg() {
+  try {
+    const r = await (await fetch('/api/notify')).json();
+    $('ntoast').checked = r.toast !== false;
+    $('ndiscord').value = r.discord || '';
+  } catch (e) {}
+}
+async function saveNotifyCfg() {
+  try {
+    const body = JSON.stringify({ toast: $('ntoast').checked, discord: $('ndiscord').value.trim() });
+    const r = await (await fetch('/api/notify', { method: 'POST', body: body })).json();
+    setStatus(r && r.ok ? '通知設定已儲存' : '通知設定儲存失敗');
+  } catch (e) { setStatus('通知設定儲存失敗'); }
+}
+async function testNotify() {
+  try {
+    const r = await (await fetch('/api/testnotify', { method: 'POST' })).json();
+    const x = (r && r.result) || {};
+    setStatus('測試通知 → 桌面：' + (x.toast ? '已送出' : '失敗') + '・Discord：' + (x.discord ? '已送出' : '未設定或失敗'));
+  } catch (e) { setStatus('測試通知失敗'); }
+}
+let _flashT = null;
+function setStatus(t) {
+  const s = $('status'); s.textContent = '狀態：' + t;
+  s.classList.add('flash'); clearTimeout(_flashT); _flashT = setTimeout(() => s.classList.remove('flash'), 1200);
+}
+$('ch').addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+
+// ── 拖曳排序 ──
+let dragFrom = -1;
+function clearMarks() { document.querySelectorAll('#list .item').forEach((x) => x.classList.remove('drag', 'over-top', 'over-bot')); }
+$('list').addEventListener('dragstart', (e) => {
+  const h = e.target.closest('.hndl'); if (!h) return;
+  dragFrom = Number(h.dataset.i);
+  e.dataTransfer.effectAllowed = 'move';
+  try { e.dataTransfer.setData('text/plain', String(dragFrom)); } catch (x) {}
+  const it = h.closest('.item'); if (it) it.classList.add('drag');
+});
+$('list').addEventListener('dragover', (e) => {
+  if (dragFrom < 0) return;
+  const it = e.target.closest('.item'); if (!it) return;
+  e.preventDefault();
+  const r = it.getBoundingClientRect(), top = e.clientY < r.top + r.height / 2;
+  document.querySelectorAll('#list .item').forEach((x) => x.classList.remove('over-top', 'over-bot'));
+  it.classList.add(top ? 'over-top' : 'over-bot');
+});
+$('list').addEventListener('drop', async (e) => {
+  if (dragFrom < 0) return;
+  const it = e.target.closest('.item'); if (!it) return;
+  e.preventDefault();
+  const to = Number(it.dataset.i), r = it.getBoundingClientRect(), top = e.clientY < r.top + r.height / 2;
+  let target = top ? to : to + 1;
+  const moved = list.splice(dragFrom, 1)[0];
+  if (dragFrom < target) target--;
+  list.splice(target, 0, moved);
+  dragFrom = -1; clearMarks();
+  await save(); render(); setStatus('順序已存：' + list.map(dispName).join(', '));
+});
+$('list').addEventListener('dragend', () => { dragFrom = -1; clearMarks(); });
+
+load();
+checkMe();
+checkGoogle();
+initLive();
+loadNotifyCfg();
+setInterval(checkMe, 20000);
+setInterval(checkGoogle, 30000);
+setInterval(initLive, 60000);
+</script>
+</body></html>

@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>Twitch 多台</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0e0e10;color:#efeff1;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
+#wrap{display:flex;flex-direction:column;height:100%}
+#main{flex:1;display:flex;min-height:0}
+#grid{flex:1;display:grid;gap:4px;padding:4px;min-height:0;position:relative}
+#grid.v{grid-auto-rows:min-content;align-content:start;overflow-y:auto}
+#grid.v .cell{height:auto;aspect-ratio:16/9}
+.cell.fit .holder{position:absolute;inset:0;overflow:hidden}
+.cell.solo-hidden{position:absolute;left:-20000px;top:0;width:400px;height:225px;pointer-events:none}
+.cell.focus{box-shadow:inset 0 0 0 2px #a970ff}
+#grid.soloing .cell{aspect-ratio:auto;height:auto}
+.cell.fit .holder iframe{position:absolute;display:block;border:0}
+.cell{position:relative;background:#000;border-radius:6px;overflow:hidden;min-height:0}
+.holder{width:100%;height:100%}
+.holder iframe{width:100%;height:100%;border:0;display:block}
+.hud{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:4px 8px;background:linear-gradient(transparent,rgba(14,14,16,.88));font-size:12px;opacity:0;transition:opacity .15s}
+.cell:hover .hud{opacity:1}
+.hud .nm{font-weight:700;color:#bf94ff;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hud input{width:70px;accent-color:#9147ff}
+.hud button{padding:2px 7px;font-size:12px}
+#chatpane{display:none;width:330px;flex:0 0 330px;background:#18181b;border-left:1px solid #2a2a2d;flex-direction:column}
+#chathdr{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:13px;background:#0e0e10;border-bottom:1px solid #2a2a2d}
+#chathdr b{color:#bf94ff}
+#chathdr .x{margin-left:auto;padding:2px 9px}
+#chatbox{flex:1;position:relative;background:#18181b;overflow:hidden}
+.chatframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#18181b;display:none}
+.chatframe.on{display:block}
+#bar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#18181b;border-top:1px solid #2a2a2d;font-size:13px;flex-wrap:nowrap;overflow:hidden}
+#bar button,#bar select{font-size:12px;height:27px;min-width:30px;padding:0 10px;border-radius:7px;border:1px solid #3a3a3d;background:#262629;color:#efeff1;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+#bar button.on{background:#9147ff;border-color:#9147ff;color:#fff}
+#bar select{min-width:124px;max-width:158px;padding:0 6px}
+#bar input[type=range]{flex:0 1 110px;min-width:60px}
+#bar .lbl{color:#adadb8;font-size:12px;flex:0 0 auto}
+#morewrap{display:none;position:fixed;bottom:46px;right:10px;z-index:40;background:#1b1b20;border:1px solid #3a3a3d;border-radius:10px;padding:7px;gap:6px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+#morewrap.on{display:flex}
+input[type=range]{accent-color:#9147ff}
+button{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid #3a3a3d;background:#18181b;color:#efeff1;cursor:pointer}
+button.on{background:#9147ff;border-color:#9147ff}
+select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid #3a3a3d;background:#18181b;color:#efeff1}
+#hint{color:#6d6d75;font-size:11px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlgwrap{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:999}
+.dlg{background:#18181b;border:1px solid #2f2f35;border-radius:10px;width:400px;max-height:70vh;display:flex;flex-direction:column;overflow:hidden;color:#efeff1}
+.dlghdr{display:grid;grid-template-columns:1fr 28px;align-items:center;padding:10px 12px;border-bottom:1px solid #2f2f35;font-weight:600}
+.dlghdr button{border:0;background:transparent;color:#adadb8;cursor:pointer;font-size:15px;line-height:1}
+.addlist{overflow:auto;padding:6px;min-height:60px}
+.additem{display:grid;grid-template-columns:46px 1fr 60px;align-items:center;padding:8px 10px;border-radius:6px;cursor:pointer;font-size:13px}
+.additem:hover{background:#26262c}
+.additem.off{opacity:.45;cursor:default}
+.additem .tag{color:#adadb8;text-align:right;font-size:12px}
+.additem .st{font-size:11px;color:#6d6d75;letter-spacing:.5px}
+.additem .st.on{color:#ff4d4d;font-weight:700}
+.additem .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.addrow{display:flex;gap:6px;padding:10px;border-top:1px solid #2f2f35}
+.addrow input{flex:1;background:#0e0e10;border:1px solid #3a3a40;color:#efeff1;border-radius:6px;padding:7px 9px;font-size:13px}
+.cell.drag{opacity:.45}
+.cell.over{outline:2px dashed #9147ff;outline-offset:-2px}
+body.dragging .holder iframe{pointer-events:none}
+.cell{cursor:grab}
+.handle{position:absolute;top:6px;left:6px;z-index:5;padding:1px 7px;border-radius:6px;background:rgba(14,14,16,.62);color:#adadb8;font-size:13px;line-height:18px;cursor:grab;opacity:.28;transition:opacity .15s;user-select:none}
+.ttl{position:absolute;top:6px;left:30px;z-index:4;padding:1px 8px;border-radius:6px;background:rgba(14,14,16,.62);color:#e8e8ea;font-size:12px;line-height:18px;pointer-events:none;opacity:.92;max-width:70%;overflow:hidden;display:flex;align-items:center;gap:6px}
+.ttl .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttl .dur{flex:0 0 auto;color:#ff8c8c;font-weight:700;font-variant-numeric:tabular-nums}
+.ttl.live{color:#fff;border-left:2px solid #ff4d4d}
+.cell:hover .handle{opacity:1}
+.cell.active .handle{opacity:1}
+</style></head><body>
+<div id="wrap">
+  <div id="main">
+    <div id="grid"></div>
+    <aside id="chatpane">
+      <div id="chathdr"><span>聊天室</span><b id="chatname"></b><button class="x" id="chatclose">×</button></div>
+      <div id="chatbox"></div>
+    </aside>
+  </div>
+  <div id="adddlg" class="dlgwrap" style="display:none">
+    <div class="dlg">
+      <div class="dlghdr"><span>新增頻道</span><button id="addclose" title="關閉">✕</button></div>
+      <div id="addlist" class="addlist"></div>
+      <div class="addrow">
+        <input id="addinput" placeholder="或直接輸入頻道名稱，例如 shroud">
+        <button id="addgo">加入</button>
+      </div>
+    </div>
+  </div>
+  <div id="bar">
+    <span class="lbl">音量</span><input id="volAll" type="range" min="0" max="100" value="45" style="width:110px">
+    <button id="muteAll" title="全部靜音（Alt+M）">靜音</button>
+    <button id="prevch" title="上一台（Alt+↑）">◀</button>
+    <select id="pickch" title="直接跳到某一台"></select>
+    <button id="nextch" title="下一台（Alt+↓）">▶</button>
+    <button id="solo" title="只看一台／看全部（Alt+F）">單台</button>
+    <button id="morebtn" title="更多設定（新增／版面／畫質）">⋯</button>
+    <span id="hint"></span>
+    <div id="morewrap">
+      <button id="addch" title="新增一個頻道">＋ 新增</button>
+      <button id="orient" title="切換橫式／直式版面">直式</button>
+      <button id="fit" title="填滿視窗">填滿</button>
+      <span class="lbl">畫質</span>
+      <select id="qsel">
+        <option value="">自動</option>
+        <option value="lowest">最低</option>
+        <option value="160p">160p</option>
+        <option value="360p">360p</option>
+        <option value="480p">480p</option>
+      </select>
+    </div>
+  </div>
+</div>
+<script src="https://player.twitch.tv/js/embed/v1.js"></script>
+<script>
+const qp = new URLSearchParams(location.search);
+const chs = (qp.get('ch') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+const cols = Math.max(1, Math.min(8, Number(qp.get('cols')) || 2));
+const effCols = Math.max(1, Math.min(cols, chs.length || 1));
+let orient = new URLSearchParams(location.search).get('orient') === 'v' ? 'v' : 'h';
+let fit = new URLSearchParams(location.search).get('fit') === '1';
+let soloCh = qp.get('solo') || null;
+const grid = document.getElementById('grid');
+grid.style.gridTemplateColumns = 'repeat(' + effCols + ', 1fr)';
+grid.style.gridTemplateRows = 'repeat(' + Math.max(1, Math.ceil(chs.length / effCols)) + ', 1fr)';
+
+const items = [];
+const $ = function (id) { return document.getElementById(id); };
+let allMuted = true;
+let activeCh = null;
+let dragCh = null;
+
+function applyQuality(p) {
+  const want = $('qsel').value;
+  if (!want || !p || !p.setQuality) return;
+  try {
+    if (want === 'lowest') {
+      const qs = p.getQualities ? p.getQualities() : [];
+      if (qs && qs.length) {
+        const last = qs[qs.length - 1];
+        const nm = typeof last === 'string' ? last : (last && last.name);
+        if (nm) p.setQuality(nm);
+      }
+    } else { p.setQuality(want); }
+  } catch (e) {}
+}
+
+const chatFrames = new Map();
+const CHAT_MAX = 6;
+
+function dropChat(ch) {
+  const f = chatFrames.get(ch);
+  if (f && f.parentNode) f.parentNode.removeChild(f);
+  chatFrames.delete(ch);
+}
+
+function openChat(ch) {
+  activeCh = ch;
+  $('chatname').textContent = ch;
+  $('chatpane').style.display = 'flex';
+  chatFrames.forEach(function (f) { f.classList.remove('on'); });
+  let f = chatFrames.get(ch);
+  if (f) {
+    chatFrames.delete(ch);
+  } else {
+    while (chatFrames.size >= CHAT_MAX) dropChat(chatFrames.keys().next().value);
+    f = document.createElement('iframe');
+    f.className = 'chatframe';
+    f.title = 'chat-' + ch;
+    f.src = 'https://www.twitch.tv/embed/' + encodeURIComponent(ch) + '/chat?parent=127.0.0.1&darkpopout';
+    $('chatbox').appendChild(f);
+  }
+  chatFrames.set(ch, f);
+  try { localStorage.setItem('mv-chat', ch); } catch (e) {}
+  f.classList.add('on');
+  document.querySelectorAll('.cell').forEach(function (c) { c.classList.toggle('active', c.dataset.ch === ch); });
+}
+
+function closeChat() {
+  activeCh = null;
+  try { localStorage.removeItem('mv-chat'); } catch (e) {}
+  $('chatpane').style.display = 'none';
+  document.querySelectorAll('.cell').forEach(function (c) { c.classList.remove('active'); });
+}
+
+function persist() {
+  const chStr = items.map(function (x) { return encodeURIComponent(x.ch); }).join(',');
+  const q = '?ch=' + chStr + '&cols=' + cols + (orient === 'v' ? '&orient=v' : '') + (fit ? '&fit=1' : '') + (soloCh ? '&solo=' + encodeURIComponent(soloCh) : '');
+  try { history.replaceState(null, '', '/multiview' + q); } catch (e) {}
+}
+
+function applyLayout() {
+  const c = orient === 'v' ? 1 : effCols;
+  const vFill = orient === 'v' && fit;
+  grid.classList.toggle('v', orient === 'v' && !vFill && !soloCh);
+  if (soloCh) {
+    grid.style.gridTemplateColumns = '1fr';
+    grid.style.gridTemplateRows = '1fr';
+  } else {
+    grid.style.gridTemplateColumns = 'repeat(' + c + ', 1fr)';
+    grid.style.gridTemplateRows = (orient === 'v' && !vFill)
+      ? 'none'
+      : 'repeat(' + Math.max(1, Math.ceil(items.length / c)) + ', 1fr)';
+  }
+  document.querySelectorAll('.cell').forEach(function (el) { el.classList.toggle('fit', fit); });
+  updHint();
+  applySolo();
+  persist();
+  requestAnimationFrame(applyFit);
+}
+
+function applyFit() {
+  items.forEach(function (it) {
+    const cell = it.cell;
+    if (!cell) return;
+    const ifr = cell.querySelector('iframe');
+    if (!ifr) return;
+    if (!fit) {
+      ifr.style.position = ''; ifr.style.width = ''; ifr.style.height = '';
+      ifr.style.left = ''; ifr.style.top = '';
+      return;
+    }
+    const cw = cell.clientWidth, chh = cell.clientHeight;
+    if (!cw || !chh) return;
+    let w = cw, h = w * 9 / 16;
+    if (h < chh) { h = chh; w = h * 16 / 9; }
+    ifr.style.position = 'absolute';
+    ifr.style.width = w + 'px';
+    ifr.style.height = h + 'px';
+    ifr.style.left = ((cw - w) / 2) + 'px';
+    ifr.style.top = ((chh - h) / 2) + 'px';
+  });
+}
+
+function rebuildPick() {
+  const s = $('pickch');
+  if (!s) return;
+  s.innerHTML = '';
+  const o0 = document.createElement('option');
+  o0.value = ''; o0.textContent = '全部台';
+  s.append(o0);
+  items.forEach(function (it) {
+    const o = document.createElement('option');
+    o.value = it.ch; o.textContent = it.ch;
+    s.append(o);
+  });
+  s.value = soloCh || '';
+}
+
+function applySolo() {
+  if (soloCh && !items.some(function (x) { return x.ch === soloCh; })) soloCh = null;
+  grid.classList.toggle('soloing', !!soloCh);
+  items.forEach(function (it) {
+    if (!it.cell) return;
+    const on = !soloCh || it.ch === soloCh;
+    it.cell.classList.toggle('solo-hidden', !on);
+    it.cell.classList.toggle('focus', !!soloCh && it.ch === soloCh);
+  });
+  const b = $('solo');
+  if (b) { b.textContent = soloCh ? '看全部' : '單台'; b.className = soloCh ? 'on' : ''; }
+  rebuildPick();
+}
+
+function setSolo(ch) {
+  soloCh = ch || null;
+  applyLayout();
+  requestAnimationFrame(applyFit);
+  if (soloCh && activeCh) openChat(soloCh);
+  setTimeout(autoKick, 900);
+  setTimeout(autoKick, 2800);
+}
+
+function cycleCh(dir) {
+  if (!items.length) return;
+  const n = items.length;
+  let i = soloCh ? items.findIndex(function (x) { return x.ch === soloCh; }) : -1;
+  i = i < 0 ? (dir > 0 ? 0 : n - 1) : ((i + dir) % n + n) % n;
+  setSolo(items[i].ch);
+}
+
+function updHint() {
+  const lay = (orient === 'v' ? '直式' : effCols + ' 欄') + (fit ? '・填滿' : '');
+  $('hint').textContent = items.length
+    ? (items.length + ' 台・' + lay + (soloCh ? '・單台 ' + soloCh : ''))
+    : '沒有頻道';
+  $('hint').title = 'Alt+↑↓ 切台・Alt+F 單台・Alt+1~9 聊天室・Alt+M 全部靜音';
+}
+
+function applyOrder(order) {
+  items.sort(function (x, y) { return order.indexOf(x.ch) - order.indexOf(y.ch); });
+  items.forEach(function (it, i) { if (it.cell) it.cell.style.order = String(i); });
+  updHint();
+  persist();
+}
+
+function moveCell(fromCh, toCh) {
+  const order = items.map(function (it) { return it.ch; });
+  const a = order.indexOf(fromCh), b = order.indexOf(toCh);
+  if (a < 0 || b < 0 || a === b) return;
+  order.splice(b, 0, order.splice(a, 1)[0]);
+  applyOrder(order);
+}
+
+function closeCell(it) {
+  const idx = items.indexOf(it);
+  if (idx < 0) return;
+  if (activeCh === it.ch) closeChat();
+  dropChat(it.ch);
+  try { if (it.player && it.player.destroy) it.player.destroy(); } catch (e) {}
+  if (it.cell && it.cell.parentNode) it.cell.parentNode.removeChild(it.cell);
+  items.splice(idx, 1);
+  applyLayout();
+  updHint();
+}
+
+function closeAddDlg() { $('adddlg').style.display = 'none'; }
+
+function addToPage(ch) {
+  const v = String(ch || '').trim().toLowerCase();
+  if (!v) return;
+  const idx = items.findIndex(function (x) { return x.ch.toLowerCase() === v; });
+  if (idx >= 0) { openChat(v); return; }
+  makeCell(v);
+  applyLayout();
+  setTimeout(autoKick, 3000);
+}
+
+async function openAddDlg() {
+  $('adddlg').style.display = 'flex';
+  $('addinput').value = '';
+  const list = $('addlist');
+  list.innerHTML = '<div class="additem off">載入中…</div>';
+  let all = [];
+  try { all = await (await fetch('/api/channels')).json(); } catch (e) {}
+  if (!Array.isArray(all)) all = [];
+  list.innerHTML = '';
+  if (!all.length) list.innerHTML = '<div class="additem off">面板的頻道清單是空的，直接在下面輸入</div>';
+  const rows = {};
+  all.forEach(function (ch) {
+    const has = items.some(function (x) { return x.ch.toLowerCase() === String(ch).toLowerCase(); });
+    const d = document.createElement('div');
+    d.className = 'additem' + (has ? ' off' : '');
+    const st = document.createElement('span');
+    st.className = 'st';
+    st.textContent = '…';
+    const a = document.createElement('span');
+    a.className = 'cn';
+    a.textContent = ch;
+    const b = document.createElement('span');
+    b.className = 'tag';
+    b.textContent = has ? '已開啟' : '＋ 加入';
+    d.append(st, a, b);
+    if (!has) d.addEventListener('click', function () { addToPage(ch); closeAddDlg(); });
+    list.appendChild(d);
+    rows[String(ch).toLowerCase()] = st;
+  });
+  if (!all.length) return;
+  try {
+    const live = await (await fetch('/api/livestatus?ch=' + encodeURIComponent(all.join(',')))).json();
+    Object.keys(rows).forEach(function (k) {
+      const on = !!(live && live[k]);
+      rows[k].textContent = on ? 'LIVE' : '離線';
+      rows[k].className = 'st' + (on ? ' on' : '');
+    });
+  } catch (e) {
+    Object.keys(rows).forEach(function (k) { rows[k].textContent = ''; });
+  }
+}
+
+function submitAddInput() {
+  const v = $('addinput').value;
+  if (!String(v).trim()) return;
+  addToPage(v);
+  closeAddDlg();
+}
+
+$('addch').addEventListener('click', openAddDlg);
+$('addclose').addEventListener('click', closeAddDlg);
+$('addgo').addEventListener('click', submitAddInput);
+$('addinput').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitAddInput(); });
+$('adddlg').addEventListener('click', function (e) { if (e.target === $('adddlg')) closeAddDlg(); });
+$('chatclose').addEventListener('click', closeChat);
+
+let seq = 0;
+function makeCell(ch) {
+  const i = seq++;
+  const cell = document.createElement('div');
+  cell.className = 'cell';
+  cell.dataset.ch = ch;
+  const holder = document.createElement('div');
+  holder.className = 'holder';
+  holder.id = 'h' + i;
+  const hud = document.createElement('div');
+  hud.className = 'hud';
+  const nm = document.createElement('span');
+  nm.className = 'nm';
+  nm.textContent = ch;
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '0';
+  slider.max = '100';
+  slider.value = '45';
+  const muteBtn = document.createElement('button');
+  muteBtn.textContent = '靜音';
+  const chatBtn = document.createElement('button');
+  chatBtn.textContent = '聊天';
+  const closeBtn = document.createElement('button');
+  closeBtn.textContent = '✕';
+  closeBtn.title = '關閉這一台';
+  hud.append(nm, chatBtn, slider, muteBtn, closeBtn);
+  cell.append(holder, hud);
+  grid.appendChild(cell);
+
+  const it = { ch: ch, vol: 0.45, muted: true, slider: slider, btn: muteBtn, player: null, cell: cell };
+
+  const handle = document.createElement('div');
+  handle.className = 'handle';
+  handle.textContent = '⋮⋮';
+  handle.title = '按住拖曳換位置';
+  handle.draggable = true;
+  cell.append(handle);
+
+  const ttl = document.createElement('div');
+  ttl.className = 'ttl';
+  const ttSpan = document.createElement('span');
+  ttSpan.className = 'tt';
+  ttSpan.textContent = ch;
+  const durSpan = document.createElement('span');
+  durSpan.className = 'dur';
+  durSpan.style.display = 'none';
+  ttl.append(ttSpan, durSpan);
+  cell.append(ttl);
+
+  function onDragStart(e) {
+    dragCh = ch;
+    cell.classList.add('drag');
+    document.body.classList.add('dragging');
+    try { e.dataTransfer.setData('text/plain', ch); e.dataTransfer.effectAllowed = 'move'; } catch (er) {}
+  }
+  handle.addEventListener('dragstart', onDragStart);
+  cell.addEventListener('dragend', function () {
+    dragCh = null;
+    cell.classList.remove('drag');
+    document.body.classList.remove('dragging');
+    document.querySelectorAll('.cell').forEach(function (c) { c.classList.remove('over'); });
+  });
+  cell.addEventListener('dragover', function (e) {
+    if (!dragCh || dragCh === ch) return;
+    e.preventDefault();
+    cell.classList.add('over');
+  });
+  cell.addEventListener('dragleave', function () { cell.classList.remove('over'); });
+  cell.addEventListener('drop', function (e) {
+    e.preventDefault();
+    cell.classList.remove('over');
+    if (!dragCh || dragCh === ch) return;
+    const from = dragCh;
+    dragCh = null;
+    document.body.classList.remove('dragging');
+    moveCell(from, ch);
+  });
+  it.holder = holder;
+  items.push(it);
+
+  try {
+    const p = new Twitch.Player('h' + i, {
+      channel: ch, parent: ['127.0.0.1'], autoplay: true, muted: true, controls: false,
+    });
+    it.player = p;
+    p.addEventListener(Twitch.Player.READY, function () {
+      try { p.setVolume(it.vol); p.setMuted(it.muted); } catch (e) {}
+      applyQuality(p);
+      it.btn.textContent = it.muted ? '靜音' : '有聲';
+    });
+  } catch (e) { nm.textContent = ch + '（載入失敗）'; }
+
+  chatBtn.addEventListener('click', function () { openChat(ch); });
+  closeBtn.addEventListener('click', function () { closeCell(it); });
+  slider.addEventListener('input', function () {
+    const v = Number(slider.value) / 100;
+    it.vol = v;
+    it.muted = v === 0;
+    if (it.player) { try { it.player.setVolume(v); it.player.setMuted(it.muted); } catch (e) {} }
+    it.btn.textContent = it.muted ? '靜音' : '有聲';
+  });
+  muteBtn.addEventListener('click', function () {
+    it.muted = !it.muted;
+    if (it.player) { try { it.player.setMuted(it.muted); } catch (e) {} }
+    it.btn.textContent = it.muted ? '靜音' : '有聲';
+    it.btn.className = it.muted ? '' : 'on';
+  });
+}
+chs.forEach(function (ch) { makeCell(ch); });
+
+window.__forceReload = function (ch) {
+  const idx = items.findIndex(function (x) { return x.ch.toLowerCase() === String(ch).toLowerCase(); });
+  if (idx < 0) return false;
+  const it = items[idx];
+  const old = it.holder || document.getElementById('h' + idx);
+  if (!old) return false;
+  try { if (it.player && it.player.destroy) it.player.destroy(); } catch (e) {}
+  old.innerHTML = '';
+  const div = document.createElement('div');
+  div.id = 'r' + idx + '_' + Date.now();
+  div.style.width = '100%';
+  div.style.height = '100%';
+  old.appendChild(div);
+  try {
+    const p = new Twitch.Player(div.id, { channel: it.ch, parent: ['127.0.0.1'], autoplay: true, muted: true, controls: false });
+    it.player = p;
+    p.addEventListener(Twitch.Player.READY, function () {
+      try { p.setVolume(it.vol); p.setMuted(it.muted); } catch (e) {}
+      applyQuality(p);
+      it.btn.textContent = it.muted ? '靜音' : '有聲';
+    });
+    return true;
+  } catch (e) { return false; }
+};
+
+$('volAll').addEventListener('input', function (e) {
+  const v = Number(e.target.value) / 100;
+  allMuted = v === 0;
+  items.forEach(function (it) {
+    it.vol = v; it.muted = allMuted;
+    it.slider.value = String(Math.round(v * 100));
+    it.btn.textContent = it.muted ? '靜音' : '有聲';
+    it.btn.className = it.muted ? '' : 'on';
+    if (it.player) { try { it.player.setVolume(v); it.player.setMuted(it.muted); } catch (e) {} }
+  });
+  $('muteAll').textContent = allMuted ? '全部有聲' : '全部靜音';
+});
+
+function syncOrient() {
+  const b = $('orient');
+  b.textContent = orient === 'v' ? '橫式' : '直式';
+  b.className = orient === 'v' ? 'on' : '';
+  b.title = orient === 'v' ? '目前直式（視窗已放到直放螢幕），按一下改橫式' : '目前橫式，按一下改直式並移到直放螢幕';
+}
+
+function setOrient(v) {
+  orient = v;
+  syncOrient();
+  applyLayout();
+}
+
+$('orient').addEventListener('click', function () { setOrient(orient === 'v' ? 'h' : 'v'); });
+$('morebtn').addEventListener('click', function (e) {
+  e.stopPropagation();
+  const w = $('morewrap');
+  const on = w.classList.toggle('on');
+  $('morebtn').classList.toggle('on', on);
+});
+$('morewrap').addEventListener('click', function (e) {
+  e.stopPropagation();
+  const t = e.target;
+  if (t && t.tagName === 'BUTTON') { $('morewrap').classList.remove('on'); $('morebtn').classList.remove('on'); }
+});
+document.addEventListener('click', function () {
+  $('morewrap').classList.remove('on');
+  $('morebtn').classList.remove('on');
+});
+$('prevch').addEventListener('click', function () { cycleCh(-1); });
+$('nextch').addEventListener('click', function () { cycleCh(1); });
+$('pickch').addEventListener('change', function () { setSolo(this.value || null); });
+$('solo').addEventListener('click', function () { setSolo(soloCh ? null : (items[0] ? items[0].ch : null)); });
+function syncFit() {
+  const b = $('fit');
+  if (!b) return;
+  b.textContent = fit ? '原始比例' : '填滿';
+  b.className = fit ? 'on' : '';
+  b.title = fit ? '目前填滿視窗（邊緣會被裁掉），按一下恢復原始比例' : '按一下讓畫面填滿整個格子（會裁掉一點邊）';
+}
+$('fit').addEventListener('click', function () { fit = !fit; syncFit(); applyLayout(); });
+syncFit();
+window.addEventListener('resize', function () { applyFit(); });
+syncOrient();
+setTimeout(applyLayout, 250);
+setTimeout(applyLayout, 1200);
+setTimeout(function () {
+  try {
+    const c = localStorage.getItem('mv-chat');
+    if (c && items.some(function (x) { return x.ch === c; })) openChat(c);
+  } catch (e) {}
+}, 3200);
+
+$('muteAll').addEventListener('click', function () {
+  allMuted = !allMuted;
+  items.forEach(function (it) {
+    it.muted = allMuted;
+    it.btn.textContent = it.muted ? '靜音' : '有聲';
+    it.btn.className = it.muted ? '' : 'on';
+    if (it.player) { try { it.player.setMuted(allMuted); } catch (e) {} }
+  });
+  $('muteAll').textContent = allMuted ? '取消全靜音' : '全部靜音';
+  $('muteAll').className = allMuted ? 'on' : '';
+});
+
+$('qsel').addEventListener('change', function () {
+  items.forEach(function (it) { if (it.player) applyQuality(it.player); });
+});
+
+window.addEventListener('keydown', function (e) {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const m = /^Digit([0-9])$/.exec(e.code || '');
+  if (m) {
+    e.preventDefault();
+    const n = Number(m[1]);
+    if (n === 0) return closeChat();
+    const it = items[n - 1];
+    if (!it) return;
+    if (activeCh === it.ch) closeChat(); else openChat(it.ch);
+    return;
+  }
+  if ((e.code || '') === 'KeyM') { e.preventDefault(); $('muteAll').click(); return; }
+  if ((e.code || '') === 'ArrowUp') { e.preventDefault(); cycleCh(-1); return; }
+  if ((e.code || '') === 'ArrowDown') { e.preventDefault(); cycleCh(1); return; }
+  if ((e.code || '') === 'KeyF') { e.preventDefault(); setSolo(soloCh ? null : (items[0] ? items[0].ch : null)); return; }
+});
+
+function nudgePlayers() {
+  items.forEach(function (it) {
+    try { if (it.player && it.player.play) it.player.play(); } catch (e) {}
+  });
+}
+let deepKickN = 0;
+function autoKick() {
+  nudgePlayers();
+  const deep = deepKickN++ < 4;
+  fetch('/api/playembed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deep: !!deep }) }).catch(function () {});
+}
+[1200, 2400, 4000, 6000, 9000, 13000, 18000, 25000, 34000, 46000, 62000, 85000, 110000].forEach(function (ms) { setTimeout(autoKick, ms); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(autoKick, 700); });
+
+const prevLive = {};
+function fmtDur(ms) {
+  let s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600); s -= h * 3600;
+  const m = Math.floor(s / 60); s -= m * 60;
+  const p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  return h ? (h + ':' + p2(m) + ':' + p2(s)) : (m + ':' + p2(s));
+}
+function updDur(it) {
+  const t = it.cell && it.cell.querySelector('.ttl');
+  if (!t) return;
+  const d = t.querySelector('.dur');
+  if (!d) return;
+  if (!it.startedAt) { d.textContent = ''; d.style.display = 'none'; return; }
+  d.style.display = '';
+  d.textContent = fmtDur(Date.now() - it.startedAt);
+}
+function setTitle(it, info) {
+  const t = it.cell && it.cell.querySelector('.ttl');
+  if (!t) return;
+  const tt = t.querySelector('.tt') || t;
+  if (info && info.live) {
+    tt.textContent = info.title || it.ch;
+    t.title = it.ch + ' — ' + (info.title || '') + (info.game ? '｜' + info.game : '') + (info.viewers ? '｜' + info.viewers + ' 人' : '');
+    t.classList.add('live');
+    const st = info.startedAt ? Date.parse(info.startedAt) : NaN;
+    if (!isNaN(st)) it.startedAt = st;
+    updDur(it);
+  } else {
+    tt.textContent = it.ch;
+    t.title = it.ch + '（離線）';
+    t.classList.remove('live');
+    it.startedAt = 0;
+    updDur(it);
+  }
+}
+setInterval(function () { items.forEach(updDur); }, 1000);
+async function liveTick() {
+  try {
+    const chs = items.map(function (x) { return x.ch; });
+    if (!chs.length) return;
+    const res = await fetch('/api/streaminfo?ch=' + encodeURIComponent(chs.join(',')));
+    const j = await res.json();
+    let went = false;
+    items.forEach(function (it) {
+      const info = j[String(it.ch).toLowerCase()];
+      const now = !!(info && info.live);
+      if (prevLive[it.ch] === false && now) went = true;
+      prevLive[it.ch] = now;
+      setTitle(it, info);
+    });
+    if (went) autoKick();
+  } catch (e) {}
+}
+setTimeout(liveTick, 8000);
+setInterval(liveTick, 40000);
+setInterval(autoKick, 180000);
+
+updHint();
+</script>
+</body></html>

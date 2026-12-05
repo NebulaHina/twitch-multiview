@@ -1,0 +1,24 @@
+# 使用者設定與狀態（notify.json 內含 Discord webhook，絕對不要提交）
+notify.json
+channels.json
+state.json
+lang.json
+account-cache.json
+ytlast.json
+config.json
+
+# 瀏覽器 profile（含登入 cookie）
+profile/
+profile-*/
+
+# 日誌
+*.log
+
+# 備份與暫存
+backup/
+
+# 第三方去廣告擴充（GPL-3.0，自行取得，不 vendor）
+ext/ttv-lol-pro/
+_zh.json
+_extract.js
+tools/_shot.png
