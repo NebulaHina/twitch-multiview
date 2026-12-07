@@ -1,0 +1,8 @@
+/target/
+*.bin
+*.log
+logs/
+settings.json
+config.json
+.DS_Store
+Thumbs.db
